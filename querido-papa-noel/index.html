@@ -6,6 +6,16 @@
 <title>Querido Papá Noel</title>
 <meta name="claude:search" content="Querido Papá Noel: juego de lógica navideño en pixel art retro para móvil en vertical. Papá Noel entra por la chimenea, recorre las habitaciones de una casa generada sobre una cuadrícula, identifica a quien duerme, reúne pistas cortas y deduce qué regalo del saco corresponde a cada persona o mascota sin hacer ruido. Veinticinco casas en cinco niveles de dificultad, perros, gatos, tablas que crujen, regalo familiar bajo el árbol y amanecer. Puzle deductivo estilo Murdoku.">
 <meta name="theme-color" content="#0d0b1e">
+<meta name="description" content="Juego de lógica navideño en pixel art: deduce qué regalo corresponde a cada persona sin despertar a nadie. Se instala en el móvil y funciona sin conexión.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Koloso Studio">
+<meta property="og:title" content="Querido Papá Noel">
+<meta property="og:description" content="Juego de lógica navideño en pixel art. Ábrelo e instálalo en tu móvil para jugar también sin conexión.">
+<meta property="og:url" content="https://koloso-studio.github.io/querido-papa-noel/">
+<meta property="og:image" content="https://koloso-studio.github.io/querido-papa-noel/icons/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -159,6 +169,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #modal .stars{font-size:42px;letter-spacing:6px;color:var(--gold);text-shadow:3px 3px 0 var(--line);margin:4px 0}
 #modal .stars .off{color:#3a3460}
 #modal .mb{display:grid;gap:10px;margin-top:16px}
+a.btn{text-decoration:none}
 #book .card{width:min(100%,500px);height:min(92vh,760px);display:flex;flex-direction:column;padding:14px}
 #book h3{font-family:'Press Start 2P',monospace;font-size:12px;color:var(--gold);margin:0 0 10px}
 #bookBody{flex:1;overflow-y:auto;padding-right:4px}
@@ -1010,7 +1021,7 @@ function bubble(g,x,y,ch,col){g.fillStyle='#1a1c2c';g.fillRect(x-1,y-1,9,10);g.f
 function drawZ(g,x,y,a){g.globalAlpha=a;g.fillStyle='#f4f4f4';g.fillRect(x,y,3,1);g.fillRect(x+1,y+1,1,1);g.fillRect(x,y+2,3,1);g.globalAlpha=1}
 
 /* ---------- 7. Estado y lógica ---------- */
-const GAME_VERSION='0.1'; // cambia este número en cada versión publicada
+const GAME_VERSION='0.2'; // cambia este número en cada versión publicada
 let save={max:1,stars:{},mute:false};
 const SAVE_KEY='queridoPapaNoel.v1';
 try{localStorage.removeItem('pistasNochebuena.v1')}catch(e){}
@@ -1275,7 +1286,7 @@ function lose(why){
 function show(id){screen=id;['title','levels','game'].forEach(s=>$(s).classList.toggle('hidden',s!==id));if(id==='levels')renderLevels();snap()}
 function modal(html){$('mCard').innerHTML=html;$('modal').classList.remove('hidden')}
 $('modal').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;AU.init();const a=b.dataset.a;$('modal').classList.add('hidden');
-  if(a==='next')startLevel(lvIndex+1);else if(a==='retry')startLevel(lvIndex,L.cfg.random?L.cfg:null);else if(a==='levels')show('levels');else if(a==='title')show('title');else if(a==='how')howTo();else if(a==='reset')resetGame();else if(a==='cfg')openSettings();else if(a==='explain')showExplain();else if(a==='back')modal(lastResult)});
+  if(a==='next')startLevel(lvIndex+1);else if(a==='retry')startLevel(lvIndex,L.cfg.random?L.cfg:null);else if(a==='levels')show('levels');else if(a==='title')show('title');else if(a==='how')howTo();else if(a==='reset')resetGame();else if(a==='cfg')openSettings();else if(a==='doinstall')doInstall();else if(a==='notnow')snooze();else if(a==='explain')showExplain();else if(a==='back')modal(lastResult)});
 function renderLevels(){
   $('lvGrid').innerHTML=LEVELS.map((l,i)=>{const lock=i+1>save.max,s=save.stars[i+1]||0;
     return(i===0||LEVELS[i-1].tier!==l.tier?`<h3 class="lvh">${TIERS[l.tier].toUpperCase()}</h3>`:'')+`<button class="btn lv ${lock?'locked':''}" data-l="${i}" ${lock?'disabled':''}><b>CASA ${i+1}</b><span>${lock?'Bloqueada':esc(l.name)}</span><i>${'★'.repeat(s)}${'☆'.repeat(3-s)}</i></button>`}).join('');
@@ -1536,13 +1547,32 @@ const canInstall=()=>!isStandalone()&&window.top===window.self&&(location.protoc
 function refreshInstall(){$('bInstall').classList.toggle('hidden',!canInstall())}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;refreshInstall()});
 window.addEventListener('appinstalled',()=>{installEvt=null;refreshInstall();modal(`<h3>JUEGO INSTALADO</h3><p>Ya tienes Querido Papá Noel en la pantalla de inicio. Ábrelo desde su icono: a partir de ahí también funciona sin conexión.</p><div class="mb"><button class="btn" data-a="close">VALE</button></div>`)});
-function installHelp(){
-  const url=esc(location.href.split('#')[0]);
-  if(isInApp)return modal(`<h3>ÁBRELO EN EL NAVEGADOR</h3><p>Estás viendo el juego dentro de otra aplicación, y desde aquí no se puede instalar.</p><p>Abre esta dirección en ${isIOS?'Safari':'Chrome'} y vuelve a pulsar "Instalar en el móvil":</p><p><b>${url}</b></p><div class="mb"><button class="btn" data-a="close">VALE</button></div>`);
-  if(isIOS)return modal(`<h3>INSTALAR EN EL IPHONE</h3><p>1. Pulsa el botón Compartir de Safari: el cuadrado con una flecha hacia arriba.</p><p>2. Elige "Añadir a pantalla de inicio". Si no lo ves, desliza la lista hacia abajo.</p><p>3. Si aparece la opción "Abrir como app web", déjala activada, y pulsa "Añadir".</p><p>Abre el juego una vez desde el icono con conexión. A partir de ahí funciona también sin internet.</p><div class="mb"><button class="btn" data-a="close">ENTENDIDO</button></div>`);
-  modal(`<h3>INSTALAR EN EL MÓVIL</h3><p>Abre el menú del navegador (los tres puntos) y elige "Instalar aplicación" o "Añadir a pantalla de inicio".</p><p>Después abre el juego desde su icono. Funciona también sin conexión.</p><div class="mb"><button class="btn" data-a="close">ENTENDIDO</button></div>`)}
-$('bInstall').addEventListener('click',()=>{AU.init();if(installEvt){const e=installEvt;installEvt=null;e.prompt();e.userChoice.then(()=>refreshInstall()).catch(()=>{})}else installHelp()});
-function boot(d){refreshInstall();soundLabel();$('verLbl').textContent='Versión '+GAME_VERSION;versionCheck();if(d&&d.screen==='game'&&d.lv!=null){startLevel(d.lv);$('modal').classList.add('hidden')}else if(d&&d.screen==='levels')show('levels');else show('title');requestAnimationFrame(frame)}
+const pageURL=()=>location.href.split('#')[0];
+const isAndroid=/Android/i.test(UA);
+// enlaces para salir del navegador de otra aplicación: Android abre el navegador predeterminado; iPhone abre Safari (iOS 17 o posterior)
+const escapeHref=()=>isAndroid?'intent:'+pageURL()+'#Intent;end':'x-safari-'+pageURL();
+const SNOOZE_KEY='queridoPapaNoel.installSnooze';
+const snoozed=()=>{try{return Date.now()<+(localStorage.getItem(SNOOZE_KEY)||0)}catch(e){return false}};
+function snooze(){try{localStorage.setItem(SNOOZE_KEY,String(Date.now()+3*864e5))}catch(e){}}
+const later='<button class="btn dark" data-a="notnow">AHORA NO</button>';
+function installSheet(auto){
+  if(!canInstall())return false;
+  const url=esc(pageURL());
+  if(isInApp){
+    modal(`<h3>ÁBRELO EN ${isIOS?'SAFARI':'EL NAVEGADOR'}</h3><p>Estás viendo el juego dentro de otra aplicación, y desde aquí no se puede instalar en el móvil.</p><div class="mb"><a class="btn gold" href="${esc(escapeHref())}">ABRIR EN ${isIOS?'SAFARI':'EL NAVEGADOR'}</a>${auto?later:'<button class="btn dark" data-a="close">CERRAR</button>'}</div><p>Si no se abre, ${isIOS?'pulsa el botón de opciones de esta pantalla y elige "Abrir en Safari"':'pulsa los tres puntos de esta pantalla y elige "Abrir en el navegador"'}. También puedes copiar esta dirección: <b>${url}</b></p>`);return true}
+  if(installEvt){
+    modal(`<h3>INSTALA EL JUEGO</h3><p>Ten Querido Papá Noel en la pantalla de inicio, como cualquier aplicación, y juega también sin conexión.</p><div class="mb"><button class="btn gold" data-a="doinstall">INSTALAR</button>${auto?later:'<button class="btn dark" data-a="close">CERRAR</button>'}</div>`);return true}
+  if(isIOS){
+    modal(`<h3>INSTALA EL JUEGO EN EL IPHONE</h3><p>Así lo tendrás en la pantalla de inicio y podrás jugar sin conexión. Son tres toques:</p><p>1. Pulsa el botón Compartir de Safari, el cuadrado con una flecha hacia arriba. Si no lo ves en la barra, está dentro del botón de los tres puntos.</p><p>2. Elige "Añadir a pantalla de inicio". Si no aparece, desliza la lista hacia abajo.</p><p>3. Deja activada la opción "Abrir como app web", si aparece, y pulsa "Añadir".</p><p>Después abre el juego desde su icono, una vez con conexión.</p><div class="mb"><button class="btn" data-a="close">ENTENDIDO</button>${auto?later:''}</div>`);return true}
+  if(auto)return false; // otros navegadores: sin aviso automático para no molestar si ya está instalado
+  modal(`<h3>INSTALAR EN EL MÓVIL</h3><p>Abre el menú del navegador (los tres puntos) y elige "Instalar aplicación" o "Añadir a pantalla de inicio".</p><p>Si no aparece la opción, abre esta dirección en Chrome: <b>${url}</b></p><p>Después abre el juego desde su icono. Funciona también sin conexión.</p><div class="mb"><button class="btn" data-a="close">ENTENDIDO</button></div>`);return true}
+function doInstall(){if(!installEvt)return installSheet(false);const e=installEvt;installEvt=null;e.prompt();e.userChoice.then(r=>{if(r&&r.outcome==='dismissed')snooze();refreshInstall()}).catch(()=>{})}
+// aviso automático: al abrir el enlace, en la portada, sin pisar otros avisos, y como mucho una vez por visita
+let autoAsked=false;
+function autoInstall(){if(autoAsked||screen!=='title'||snoozed()||!$('modal').classList.contains('hidden'))return;if(installSheet(true))autoAsked=true}
+window.addEventListener('beforeinstallprompt',()=>setTimeout(autoInstall,600));
+$('bInstall').addEventListener('click',()=>{AU.init();installSheet(false)});
+function boot(d){refreshInstall();setTimeout(autoInstall,1500);soundLabel();$('verLbl').textContent='Versión '+GAME_VERSION;versionCheck();if(d&&d.screen==='game'&&d.lv!=null){startLevel(d.lv);$('modal').classList.add('hidden')}else if(d&&d.screen==='levels')show('levels');else show('title');requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 window.PN={explain:()=>explainSolution(),findPath:(...a)=>findPath(...a),unsafe:(x,y)=>unsafe(x,y),catView:p=>catView(p),accessCells,rateClues,TIERS,AU,get L(){return L},get S(){return S},startLevel,LEVELS,generateLevel,randomConfig,countM,applyClue,bfs,accessCells,SEEDS};
 }
