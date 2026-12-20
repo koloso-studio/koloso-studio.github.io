@@ -1021,7 +1021,7 @@ function bubble(g,x,y,ch,col){g.fillStyle='#1a1c2c';g.fillRect(x-1,y-1,9,10);g.f
 function drawZ(g,x,y,a){g.globalAlpha=a;g.fillStyle='#f4f4f4';g.fillRect(x,y,3,1);g.fillRect(x+1,y+1,1,1);g.fillRect(x,y+2,3,1);g.globalAlpha=1}
 
 /* ---------- 7. Estado y lógica ---------- */
-const GAME_VERSION='0.2'; // cambia este número en cada versión publicada
+const GAME_VERSION='0.3'; // cambia este número en cada versión publicada
 let save={max:1,stars:{},mute:false};
 const SAVE_KEY='queridoPapaNoel.v1';
 try{localStorage.removeItem('pistasNochebuena.v1')}catch(e){}
@@ -1569,9 +1569,9 @@ function installSheet(auto){
 function doInstall(){if(!installEvt)return installSheet(false);const e=installEvt;installEvt=null;e.prompt();e.userChoice.then(r=>{if(r&&r.outcome==='dismissed')snooze();refreshInstall()}).catch(()=>{})}
 // aviso automático: al abrir el enlace, en la portada, sin pisar otros avisos, y como mucho una vez por visita
 let autoAsked=false;
-function autoInstall(){if(autoAsked||screen!=='title'||snoozed()||!$('modal').classList.contains('hidden'))return;if(installSheet(true))autoAsked=true}
-window.addEventListener('beforeinstallprompt',()=>setTimeout(autoInstall,600));
-$('bInstall').addEventListener('click',()=>{AU.init();installSheet(false)});
+function autoInstall(){if(!(isIOS||isInApp))return; // Android: solo con el botón de la portada, sin avisos que salten solos
+  if(autoAsked||screen!=='title'||snoozed()||!$('modal').classList.contains('hidden'))return;if(installSheet(true))autoAsked=true}
+$('bInstall').addEventListener('click',()=>{AU.init();if(installEvt)doInstall();else installSheet(false)});
 function boot(d){refreshInstall();setTimeout(autoInstall,1500);soundLabel();$('verLbl').textContent='Versión '+GAME_VERSION;versionCheck();if(d&&d.screen==='game'&&d.lv!=null){startLevel(d.lv);$('modal').classList.add('hidden')}else if(d&&d.screen==='levels')show('levels');else show('title');requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 window.PN={explain:()=>explainSolution(),findPath:(...a)=>findPath(...a),unsafe:(x,y)=>unsafe(x,y),catView:p=>catView(p),accessCells,rateClues,TIERS,AU,get L(){return L},get S(){return S},startLevel,LEVELS,generateLevel,randomConfig,countM,applyClue,bfs,accessCells,SEEDS};
