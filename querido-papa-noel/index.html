@@ -6,6 +6,9 @@
 <title>Querido Papá Noel</title>
 <meta name="claude:search" content="Querido Papá Noel: juego de lógica navideño en pixel art retro para móvil en vertical. Papá Noel entra por la chimenea, recorre las habitaciones de una casa generada sobre una cuadrícula, identifica a quien duerme, reúne pistas cortas y deduce qué regalo del saco corresponde a cada persona o mascota sin hacer ruido. Veinticinco casas en cinco niveles de dificultad, perros, gatos, tablas que crujen, regalo familiar bajo el árbol y amanecer. Puzle deductivo estilo Murdoku.">
 <meta name="theme-color" content="#0d0b1e">
+<!-- Estadísticas de visitas (GoatCounter: sin cookies). Se cuenta solo la página, sin el progreso que viaja en el enlace -->
+<script>window.goatcounter={path:function(){return location.pathname}};</script>
+<script data-goatcounter="https://kolosostudio.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <meta name="description" content="Juego de lógica navideño en pixel art: deduce qué regalo corresponde a cada persona sin despertar a nadie. Se instala en el móvil y funciona sin conexión.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
@@ -1021,7 +1024,7 @@ function bubble(g,x,y,ch,col){g.fillStyle='#1a1c2c';g.fillRect(x-1,y-1,9,10);g.f
 function drawZ(g,x,y,a){g.globalAlpha=a;g.fillStyle='#f4f4f4';g.fillRect(x,y,3,1);g.fillRect(x+1,y+1,1,1);g.fillRect(x,y+2,3,1);g.globalAlpha=1}
 
 /* ---------- 7. Estado y lógica ---------- */
-const GAME_VERSION='0.5'; // cambia este número en cada versión publicada
+const GAME_VERSION='0.6'; // cambia este número en cada versión publicada
 let save={max:1,stars:{},mute:false};
 const SAVE_KEY='queridoPapaNoel.v1';
 try{localStorage.removeItem('pistasNochebuena.v1')}catch(e){}
