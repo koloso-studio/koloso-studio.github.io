@@ -68,6 +68,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button class="btn" id="bPlay">JUGAR</button>
     <button class="btn green" id="bLevels">NIVELES</button>
     <button class="btn dark" id="bHow">CÓMO SE JUEGA</button>
+    <button class="btn gold hidden" id="bInstall">INSTALAR EN EL MÓVIL</button>
   </div>
 </section>
 
@@ -1525,7 +1526,23 @@ function versionCheck(){try{const k='queridoPapaNoel.version',prev=localStorage.
   if(prev&&prev!==GAME_VERSION)setTimeout(()=>modal(`<h3>JUEGO ACTUALIZADO</h3><p>Ya tienes la versión ${esc(GAME_VERSION)} de Querido Papá Noel. Tu progreso se mantiene.</p><div class="mb"><button class="btn" data-a="close">VALE</button></div>`),400)}catch(e){}}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.top===window.self){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
-function boot(d){soundLabel();$('verLbl').textContent='Versión '+GAME_VERSION;versionCheck();if(d&&d.screen==='game'&&d.lv!=null){startLevel(d.lv);$('modal').classList.add('hidden')}else if(d&&d.screen==='levels')show('levels');else show('title');requestAnimationFrame(frame)}
+/* --- instalar en el móvil: Android usa el aviso del navegador; iPhone y otros, instrucciones --- */
+let installEvt=null;
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const UA=navigator.userAgent;
+const isIOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isInApp=/FBAN|FBAV|Instagram|WhatsApp|Telegram|Line\/|GSA\/|; wv\)/.test(UA)||(isIOS&&!/Safari\//.test(UA));
+const canInstall=()=>!isStandalone()&&window.top===window.self&&(location.protocol==='https:'||location.hostname==='localhost');
+function refreshInstall(){$('bInstall').classList.toggle('hidden',!canInstall())}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;refreshInstall()});
+window.addEventListener('appinstalled',()=>{installEvt=null;refreshInstall();modal(`<h3>JUEGO INSTALADO</h3><p>Ya tienes Querido Papá Noel en la pantalla de inicio. Ábrelo desde su icono: a partir de ahí también funciona sin conexión.</p><div class="mb"><button class="btn" data-a="close">VALE</button></div>`)});
+function installHelp(){
+  const url=esc(location.href.split('#')[0]);
+  if(isInApp)return modal(`<h3>ÁBRELO EN EL NAVEGADOR</h3><p>Estás viendo el juego dentro de otra aplicación, y desde aquí no se puede instalar.</p><p>Abre esta dirección en ${isIOS?'Safari':'Chrome'} y vuelve a pulsar "Instalar en el móvil":</p><p><b>${url}</b></p><div class="mb"><button class="btn" data-a="close">VALE</button></div>`);
+  if(isIOS)return modal(`<h3>INSTALAR EN EL IPHONE</h3><p>1. Pulsa el botón Compartir de Safari: el cuadrado con una flecha hacia arriba.</p><p>2. Elige "Añadir a pantalla de inicio". Si no lo ves, desliza la lista hacia abajo.</p><p>3. Si aparece la opción "Abrir como app web", déjala activada, y pulsa "Añadir".</p><p>Abre el juego una vez desde el icono con conexión. A partir de ahí funciona también sin internet.</p><div class="mb"><button class="btn" data-a="close">ENTENDIDO</button></div>`);
+  modal(`<h3>INSTALAR EN EL MÓVIL</h3><p>Abre el menú del navegador (los tres puntos) y elige "Instalar aplicación" o "Añadir a pantalla de inicio".</p><p>Después abre el juego desde su icono. Funciona también sin conexión.</p><div class="mb"><button class="btn" data-a="close">ENTENDIDO</button></div>`)}
+$('bInstall').addEventListener('click',()=>{AU.init();if(installEvt){const e=installEvt;installEvt=null;e.prompt();e.userChoice.then(()=>refreshInstall()).catch(()=>{})}else installHelp()});
+function boot(d){refreshInstall();soundLabel();$('verLbl').textContent='Versión '+GAME_VERSION;versionCheck();if(d&&d.screen==='game'&&d.lv!=null){startLevel(d.lv);$('modal').classList.add('hidden')}else if(d&&d.screen==='levels')show('levels');else show('title');requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 window.PN={explain:()=>explainSolution(),findPath:(...a)=>findPath(...a),unsafe:(x,y)=>unsafe(x,y),catView:p=>catView(p),accessCells,rateClues,TIERS,AU,get L(){return L},get S(){return S},startLevel,LEVELS,generateLevel,randomConfig,countM,applyClue,bfs,accessCells,SEEDS};
 }
