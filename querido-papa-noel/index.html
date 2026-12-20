@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Querido Papá Noel</title>
+<meta name="claude:search" content="Querido Papá Noel: juego de lógica navideño en pixel art retro para móvil en vertical. Papá Noel entra por la chimenea, recorre las habitaciones de una casa generada sobre una cuadrícula, identifica a quien duerme, reúne pistas cortas y deduce qué regalo del saco corresponde a cada persona o mascota sin hacer ruido. Veinticinco casas en cinco niveles de dificultad, perros, gatos, tablas que crujen, regalo familiar bajo el árbol y amanecer. Puzle deductivo estilo Murdoku.">
+<meta name="theme-color" content="#0d0b1e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Papá Noel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d0b1e;--ink:#f4f4f4;--red:#c42430;--red2:#ef4b4b;--gold:#ffcd75;--gold2:#f2a33c;--green:#38b764;--green2:#1e6f50;--panel:#1d1838;--panel2:#2b2452;--line:#1a1c2c;--muted:#b9b4d6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.35 'Pixelify Sans',ui-monospace,monospace;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.px{font-family:'Press Start 2P',ui-monospace,monospace;letter-spacing:0}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+button{font:inherit;color:inherit;cursor:pointer}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#app{position:fixed;inset:0;z-index:1;max-width:540px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border:3px solid var(--line);background:var(--red);color:#fff;font-family:'Press Start 2P',monospace;font-size:12px;line-height:1.3;box-shadow:inset -3px -4px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.22),0 4px 0 var(--line);text-transform:none}
+.btn:active{transform:translateY(3px);box-shadow:inset -3px -4px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.22),0 1px 0 var(--line)}
+.btn.green{background:var(--green2)}.btn.gold{background:var(--gold2);color:var(--line)}.btn.dark{background:var(--panel2)}
+.btn:disabled{opacity:.45}
+.btn:focus-visible,.cell:focus-visible,.gbtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{background:var(--panel);border:4px solid var(--line);box-shadow:inset 0 0 0 3px var(--panel2),0 6px 0 var(--line);padding:18px}
+</style>
+
+<canvas id="snow"></canvas>
+<div id="app">
+
+<style>
+#title{align-items:center;justify-content:flex-start;padding:14px 16px 18px;text-align:center;overflow-y:auto}
+#titleCv{width:min(100%,380px);aspect-ratio:160/150;margin-top:6px}
+#title h1{margin:10px 0 6px;font-size:clamp(20px,6.4vw,30px);line-height:1.25;color:var(--gold);text-shadow:3px 3px 0 var(--red),6px 6px 0 var(--line)}
+#title p{margin:4px 0 16px;color:var(--muted);max-width:30ch}
+.tbtns{display:grid;gap:12px;width:min(100%,320px)}
+.gear{min-width:46px;padding:8px}.gearI{width:20px;height:20px;display:block}
+.cfgTop{position:absolute;top:10px;right:10px;z-index:2}
+.ver{position:absolute;left:12px;bottom:10px;font-family:'Pixelify Sans',monospace;font-size:13px;color:var(--muted);opacity:.8;pointer-events:none}
+#title,#levels{position:relative}
+#modal .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:2px solid var(--panel2);text-align:left}
+#modal .opt span{font-family:'Pixelify Sans',monospace;font-size:17px}
+#modal .opt small{display:block;color:var(--muted);font-size:13px}
+#modal .opt .btn{flex:none;min-width:84px}
+</style>
+<section id="title" class="screen">
+  <div class="ver" id="verLbl"></div>
+  <button class="btn dark gear cfgTop" id="bCfgT" aria-label="Configuración"><svg class="gearI" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h2v2h1V1h2v2H9v1h3v2H9v1h1v2H8v1H7v2H5v-2H4v1H2V9h1V8H0V6h3V5H2V3h2v1h1zM5 4v1H4v2h1v1h2V7h1V5H7V4z"/></svg></button>
+  <canvas id="titleCv" width="160" height="150"></canvas>
+  <h1 class="px">QUERIDO<br>PAPÁ NOEL</h1>
+  <p>Ayuda a Papá Noel a dejar cada regalo a quien le corresponde... sin despertar a nadie.</p>
+  <div class="tbtns">
+    <button class="btn" id="bPlay">JUGAR</button>
+    <button class="btn green" id="bLevels">NIVELES</button>
+    <button class="btn dark" id="bHow">CÓMO SE JUEGA</button>
+  </div>
+</section>
+
+<style>
+#levels{padding:16px;overflow-y:auto}
+#levels h2{font-size:16px;color:var(--gold);margin:6px 0 16px;text-align:center}
+#lvGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lvh{grid-column:1/-1;margin:10px 0 0;font-family:'Press Start 2P',monospace;font-size:11px;color:var(--gold)}
+.lv{min-height:92px;flex-direction:column;align-items:flex-start;text-align:left;padding:12px;background:var(--panel2);font-size:10px}
+.lv b{font-size:12px;color:var(--gold)}
+.lv span{font-family:'Pixelify Sans',monospace;font-size:15px;color:#fff}
+.lv i{font-style:normal;color:var(--gold);font-size:13px;letter-spacing:2px}
+.lv.locked{opacity:.5}
+.lvd{font-family:'Pixelify Sans',monospace;font-size:13px;color:var(--muted)}
+</style>
+<section id="levels" class="screen hidden">
+  <button class="btn dark gear cfgTop" id="bCfgL" aria-label="Configuración"><svg class="gearI" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h2v2h1V1h2v2H9v1h3v2H9v1h1v2H8v1H7v2H5v-2H4v1H2V9h1V8H0V6h3V5H2V3h2v1h1zM5 4v1H4v2h1v1h2V7h1V5H7V4z"/></svg></button>
+  <h2 class="px">ELIGE UNA CASA</h2>
+  <div id="lvGrid"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:16px"><button class="btn dark" id="bBackT">VOLVER</button></div>
+</section>
+
+<style>
+#game{min-height:0}
+#hud{flex:none;padding:8px 10px 6px;display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;background:var(--panel);border-bottom:4px solid var(--line)}
+#hud .btn{min-height:44px;padding:8px 10px;font-size:10px}
+#hudTitle{display:flex;flex-direction:column;line-height:1.2}
+#hudTitle b{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--gold)}
+#hudTitle span{font-size:15px}
+#bars{grid-column:1/-1;display:flex;gap:10px}
+.bar{flex:1;display:flex;align-items:center;gap:6px;font-size:14px}
+.bar i{flex:1;height:12px;border:2px solid var(--line);background:#120f26;display:block;position:relative}
+.bar em{position:absolute;inset:0 auto 0 0;width:0;background:var(--green);transition:width .3s,background .3s}
+#dawnBar em{background:var(--gold2)}
+#bBook.ping{animation:ping .5s steps(2) 6}
+@keyframes ping{50%{background:var(--gold2);color:var(--line)}}
+#stage{flex:1 1 0;position:relative;min-height:120px;overflow:hidden}
+#cv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;touch-action:none}
+#hud,#panel{position:relative;z-index:2}
+#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:92%;background:var(--line);border:3px solid var(--gold);padding:6px 10px;font-size:15px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+#panel{flex:none;background:var(--panel);border-top:4px solid var(--line);box-shadow:inset 0 3px 0 var(--panel2);padding:10px 12px 12px;height:clamp(170px,36vh,300px);overflow-y:auto}
+#pTitle{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--gold);margin-bottom:6px;line-height:1.5}
+#pText{font-size:16px;margin-bottom:8px}
+#pText q{display:block;color:#fff;background:#120f26;border-left:4px solid var(--gold2);padding:6px 8px;margin:4px 0;quotes:none}
+.sleep{margin-bottom:6px}.sleep b{color:var(--gold)}
+.dream{background:#120f26;border-left:4px solid var(--gold2);padding:6px 8px;margin:6px 0}
+.dream .about{display:flex;align-items:center;gap:6px;font-family:'Press Start 2P',monospace;font-size:9px;line-height:1.4;color:var(--gold);margin-bottom:4px}
+.dream .about .gi{width:22px;height:22px}
+#pText .dream q,.dream q{display:block;quotes:none;background:none;border:0;padding:0;margin:0;color:#fff}
+.ask{font-family:'Press Start 2P',monospace;font-size:10px;line-height:1.5;color:var(--gold);margin-top:10px}
+#pActions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.gbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px 4px 6px;border:3px solid var(--line);background:var(--panel2);font-size:15px;box-shadow:0 3px 0 var(--line)}
+.gbtn:active{transform:translateY(2px)}
+.gi{width:28px;height:28px;image-rendering:pixelated;flex:none}
+#sack{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:2px dashed var(--panel2);padding-top:8px}
+#sack .lbl{font-size:14px;color:var(--muted);margin-right:4px}
+#sack button{background:none;border:0;padding:2px;min-width:36px;min-height:36px}
+</style>
+<section id="game" class="screen hidden">
+  <header id="hud">
+    <button class="btn dark" id="bMenu" aria-label="Menú">MENÚ</button>
+    <div id="hudTitle"><b id="hLevel">CASA 1</b><span id="hName"></span></div>
+    <button class="btn gold" id="bBook">LIBRETA</button>
+    <button class="btn dark gear" id="bCfg" aria-label="Configuración"><svg class="gearI" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 0h2v2h1V1h2v2H9v1h3v2H9v1h1v2H8v1H7v2H5v-2H4v1H2V9h1V8H0V6h3V5H2V3h2v1h1zM5 4v1H4v2h1v1h2V7h1V5H7V4z"/></svg></button>
+    <div id="bars">
+      <div class="bar">Ruido <i><em id="noiseFill"></em></i></div>
+      <div class="bar" id="dawnBar">Amanecer <i><em id="dawnFill"></em></i></div>
+    </div>
+  </header>
+  <div id="stage"><canvas id="cv"></canvas><div id="toast"></div></div>
+  <footer id="panel">
+    <div id="pTitle"></div>
+    <div id="pText"></div>
+    <div id="pActions"></div>
+    <div id="sack"></div>
+  </footer>
+</section>
+
+<style>
+#modal,#book{position:fixed;inset:0;z-index:5;background:rgba(8,6,24,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+#modal .card{width:min(100%,420px);max-height:90vh;overflow-y:auto;text-align:center}
+#modal h3{font-family:'Press Start 2P',monospace;font-size:14px;line-height:1.5;color:var(--gold);margin:4px 0 12px}
+#modal .tag{display:inline-block;font-family:'Press Start 2P',monospace;font-size:9px;background:var(--red);padding:5px 8px;border:2px solid var(--line);margin-bottom:10px}
+#modal p{margin:8px 0;text-align:left}
+#modal .tag.diff{background:#1e6f50}#modal .tag.d2{background:#a06a10}#modal .tag.d3{background:#a04020}#modal .tag.d4{background:#7b3f8f}
+#modal .expl{text-align:left;padding-left:22px;margin:8px 0}#modal .expl li{margin:0 0 10px}
+#modal .stars{font-size:42px;letter-spacing:6px;color:var(--gold);text-shadow:3px 3px 0 var(--line);margin:4px 0}
+#modal .stars .off{color:#3a3460}
+#modal .mb{display:grid;gap:10px;margin-top:16px}
+#book .card{width:min(100%,500px);height:min(92vh,760px);display:flex;flex-direction:column;padding:14px}
+#book h3{font-family:'Press Start 2P',monospace;font-size:12px;color:var(--gold);margin:0 0 10px}
+#bookBody{flex:1;overflow-y:auto;padding-right:4px}
+#bookBody h4{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--gold2);margin:14px 0 8px}
+.clue{background:#120f26;border-left:4px solid var(--gold2);padding:6px 8px;margin:0 0 6px;font-size:16px}
+.clue small{display:block;color:var(--muted);font-size:13px}
+.grid{overflow-x:auto}
+.grid table{border-collapse:collapse}
+.grid th,.grid td{border:2px solid var(--line);padding:0;text-align:center}
+.grid th{background:var(--panel2);font-weight:400;font-size:13px;padding:2px 4px}
+.grid th.name{text-align:left;padding:4px 6px;white-space:nowrap;font-size:14px}
+.cell{width:38px;height:38px;border:0;background:#120f26;font-size:18px;font-weight:600}
+.cell.x{color:var(--red2)}.cell.o{color:var(--green);background:#16301f}
+.fam{color:var(--muted);font-size:14px}
+</style>
+<div id="modal" class="hidden"><div class="card" id="mCard"></div></div>
+<div id="book" class="hidden"><div class="card">
+  <h3>LIBRETA DE PAPÁ NOEL</h3>
+  <div id="bookBody"></div>
+  <div style="margin-top:10px;text-align:center"><button class="btn" id="bBookClose">CERRAR</button></div>
+</div></div>
+</div>
+
+<script>
+{
+'use strict';
+/* =========================================================
+   QUERIDO PAPÁ NOEL — motor del juego
+   Arquitectura:
+   1) Datos (regalos, etiquetas, nombres)
+   2) Configuración de niveles + randomConfig(dificultad)
+   3) generateLevel(cfg, seed): casa + familia + regalos + pistas (solución única)
+   4) Render pixel art (canvas)
+   5) Lógica de juego, interfaz, sonido y guardado
+   ========================================================= */
+
+/* ---------- 1. Utilidades ---------- */
+function RNG(seed){let a=seed>>>0;const f=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  f.int=n=>Math.floor(f()*n);f.pick=a=>a[f.int(a.length)];
+  f.shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=f.int(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};return f}
+const T=16,OX=6,OY=12;
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 2. Datos ---------- */
+// Etiqueta: [frase en positivo tras "quiere algo", frase en negativo tras "no quiere nada"]
+// Rasgos de los regalos. Solo rasgos que cualquiera atribuiría sin dudar (se quitaron "blandito", "para descansar",
+// "que haga ruido" y "que le haga pensar" por ser opinables). [frase tras "quiere algo", frase tras "no quiere nada"]
+const TAGS={
+  fuera:['para jugar al aire libre','para jugar al aire libre'],
+  equipo:['para jugar en compañía','para jugar en compañía'],
+  deporte:['para hacer deporte','para hacer deporte'],
+  ruedas:['con ruedas','con ruedas'],
+  volar:['que vuele','que vuele'],
+  cielo:['para mirar las estrellas','para mirar las estrellas'],
+  musica:['para hacer música','para hacer música'],
+  leer:['para leer','para leer'],
+  ciencia:['para investigar','para investigar'],
+  retos:['para resolver retos','para resolver retos'],
+  piezas:['para encajar piezas','para encajar piezas'],
+  crear:['para crear con sus manos','de manualidades'],
+  abrigo:['para no pasar frío','de abrigo'],
+  ropa:['para ponerse','para ponerse'],
+  cocina:['para la cocina','para la cocina'],
+  jardin:['para el jardín','para el jardín'],
+  agua:['que se llene de agua','que se llene de agua'],
+  pantalla:['con pantalla','con pantalla'],
+  pilas:['que funcione con pilas o enchufe','con pilas ni enchufe'],
+  comer:['que se pueda comer','de comer'],
+  nieve:['para deslizarse por la nieve','para deslizarse por la nieve'],
+  abrazar:['para abrazar','para abrazar'],
+  luz:['que dé luz','que dé luz'],
+  morder:['para morder','para morder'],
+  perseguir:['para perseguir','para perseguir'],
+  dormir:['para dormir','para dormir'],
+  aranar:['para afilarse las uñas','para afilarse las uñas']
+};
+const HUMAN_TAGS=['fuera','equipo','deporte','ruedas','volar','cielo','musica','leer','ciencia','retos','piezas','crear','abrigo','ropa','cocina','jardin','agua','pantalla','pilas','comer','nieve','abrazar','luz'];
+const PET_TAGS=['morder','perseguir','dormir','comer','aranar'];
+
+// for: k = peques, a = mayores, f = solo familiar. Asignación siempre aleatoria, nunca por género.
+const GIFTS=[
+ {id:'balon',name:'Balón',tags:['fuera','equipo','deporte'],for:'ka'},
+ {id:'cometa',name:'Cometa',tags:['fuera','volar'],for:'ka'},
+ {id:'patinete',name:'Patinete',tags:['fuera','ruedas','deporte'],for:'ka'},
+ {id:'bici',name:'Bicicleta',tags:['fuera','ruedas','deporte'],for:'ka'},
+ {id:'comba',name:'Comba',tags:['fuera','deporte'],for:'k'},
+ {id:'dron',name:'Dron',tags:['fuera','volar','pilas'],for:'ka'},
+ {id:'coche',name:'Coche teledirigido',tags:['ruedas','pilas'],for:'k'},
+ {id:'tren',name:'Tren eléctrico',tags:['ruedas','pilas'],for:'k'},
+ {id:'tambor',name:'Tambor',tags:['musica'],for:'k'},
+ {id:'guitarra',name:'Guitarra',tags:['musica'],for:'ka'},
+ {id:'teclado',name:'Teclado musical',tags:['musica','pilas'],for:'ka'},
+ {id:'cuentos',name:'Libro de cuentos',tags:['leer'],for:'ka'},
+ {id:'comic',name:'Cómic',tags:['leer'],for:'ka'},
+ {id:'recetas',name:'Libro de recetas',tags:['leer','cocina'],for:'ka'},
+ {id:'delantal',name:'Delantal',tags:['ropa','cocina'],for:'ka'},
+ {id:'moldes',name:'Moldes de repostería',tags:['cocina'],for:'ka'},
+ {id:'telescopio',name:'Telescopio',tags:['ciencia','cielo'],for:'ka'},
+ {id:'microscopio',name:'Microscopio',tags:['ciencia'],for:'ka'},
+ {id:'kit',name:'Kit de experimentos',tags:['ciencia'],for:'k'},
+ {id:'puzle',name:'Puzle',tags:['piezas','retos'],for:'ka'},
+ {id:'bloques',name:'Bloques de construcción',tags:['piezas','crear'],for:'k'},
+ {id:'ajedrez',name:'Ajedrez',tags:['retos','equipo'],for:'ka'},
+ {id:'rubik',name:'Cubo de Rubik',tags:['retos'],for:'ka'},
+ {id:'pinturas',name:'Pinturas',tags:['crear'],for:'ka'},
+ {id:'plastilina',name:'Plastilina',tags:['crear'],for:'k'},
+ {id:'lana',name:'Ovillos de lana',tags:['crear'],for:'a'},
+ {id:'bufanda',name:'Bufanda',tags:['abrigo','ropa'],for:'ka'},
+ {id:'guantes',name:'Guantes',tags:['abrigo','ropa'],for:'ka'},
+ {id:'gorro',name:'Gorro de lana',tags:['abrigo','ropa'],for:'ka'},
+ {id:'disfraz',name:'Disfraz',tags:['ropa'],for:'k'},
+ {id:'regadera',name:'Regadera',tags:['jardin','agua'],for:'ka'},
+ {id:'maceta',name:'Maceta con flores',tags:['jardin'],for:'a'},
+ {id:'semillas',name:'Semillas para el huerto',tags:['jardin'],for:'ka'},
+ {id:'tableta',name:'Tableta',tags:['pantalla','pilas'],for:'ka'},
+ {id:'camara',name:'Cámara de fotos',tags:['pantalla','pilas'],for:'ka'},
+ {id:'bombones',name:'Bombones',tags:['comer'],for:'ka'},
+ {id:'turron',name:'Turrón',tags:['comer'],for:'ka'},
+ {id:'peluche',name:'Peluche',tags:['abrazar'],for:'k'},
+ {id:'linterna',name:'Linterna',tags:['luz','pilas'],for:'ka'},
+ {id:'proyector',name:'Proyector de estrellas',tags:['luz','pilas','cielo'],for:'ka'},
+ {id:'videoconsola',name:'Videoconsola',tags:['pantalla','pilas','equipo'],for:'f'},
+ {id:'juegomesa',name:'Juego de mesa',tags:['retos','equipo'],for:'f'},
+ {id:'karaoke',name:'Karaoke',tags:['musica','pilas','equipo'],for:'f'},
+ {id:'trineo',name:'Trineo',tags:['fuera','nieve'],for:'f'}
+];
+const PET_GIFTS=[
+ {id:'hueso',name:'Hueso',tags:['morder','comer'],for:'d',pet:true},
+ {id:'pelotam',name:'Pelota mordedora',tags:['morder','perseguir'],for:'d',pet:true},
+ {id:'cuerda',name:'Cuerda para tirar',tags:['morder'],for:'d',pet:true},
+ {id:'raton',name:'Ratón de juguete',tags:['perseguir'],for:'c',pet:true},
+ {id:'rascador',name:'Rascador',tags:['aranar'],for:'c',pet:true},
+ {id:'cama',name:'Cama mullida',tags:['dormir'],for:'dc',pet:true},
+ {id:'chuches',name:'Chuches de mascota',tags:['comer'],for:'dc',pet:true}
+];
+const NAMES={
+ kF:['Lucía','Martina','Sofía','Vera','Carla','Noa','Alba','Irene','Daniela','Olivia','Lola','Valeria'],
+ kM:['Alan','Hugo','Leo','Mario','Pablo','Dani','Marcos','Álex','Bruno','Iker','Nico','Gael'],
+ aF:['Rocío','Elena','Pilar','Marta','Laura','Inma','Rosa','Ana','Nuria','Belén'],
+ aM:['Luis','Javier','Antonio','Manuel','Rafa','Pedro','Sergio','Iván','Óscar','Raúl'],
+ gF:['Carmen','Dolores','Concha','Isabel','Remedios','Mercedes'],
+ gM:['Paco','Pepe','Andrés','Ramón','Emilio','Julián'],
+ dog:['Toby','Kira','Coco','Rufo','Lur','Pipa'],
+ cat:['Misi','Nube','Tofu','Pelusa','Lince','Canela']
+};
+const SKIN=['#f6d5b8','#e8b48f','#c68642','#8d5524','#f1c27d'];
+const HAIR=['#2b1d14','#5a3825','#a0522d','#e0b050','#1a1c2c','#c0502a'];
+const GHAIR=['#d8d8e0','#b0b0bc','#f4f4f4'];
+const BLANKETS=['#3b5dc9','#38b764','#b55088','#ef7d57','#7b3f8f','#2aa6a6','#c42430','#f2a33c'];
+const ROOMCOL=[['azul','#3b5dc9'],['verde','#38b764'],['naranja','#ef7d57'],['morado','#7b3f8f'],['amarillo','#f2a33c'],['turquesa','#2aa6a6']];
+const DOGCOL=[['#a8673e','#6b3a1a'],['#e0c080','#a08040'],['#4a4a5a','#1a1c2c'],['#f4f4f4','#a0a0b0']];
+const CATCOL=[['#94b0c2','#566c86'],['#ef7d57','#a04020'],['#4a4a5a','#1a1c2c'],['#f4f4f4','#a0a0b0']];
+const BOXCOL=['#c42430','#3b5dc9','#38b764','#b55088','#f2a33c','#2aa6a6','#7b3f8f','#ef7d57'];
+
+/* ---------- 3. Niveles ---------- */
+const BASE={parents:1,kids:2,grand:0,dogs:0,cats:0,family:false,decoys:1,neg:false,pair:false,group:false,room:false,creaky:0,dawn:false,reveal:true,notes:0,loops:0,prune:false,minCross:0,tier:0,cookie:'tree',dogTransit:false,catTransit:false,spatial:false};
+// 25 casas: 5 por cada nivel de dificultad. Cada una trae una novedad o es una casa de práctica con más gente.
+const LEVELS=[
+ // ---- MUY FÁCIL ----
+ {tier:0,name:'Primera chimenea',cols:7,rows:9,
+  news:'Cómo se juega',intro:'Toca el suelo para mover a Papá Noel. Acércate a cada cama para saber quién duerme ahí: en sueños, cada cual murmura lo que quiere otra persona de la casa. Cruza las pistas, deja cada regalo a quien le toca y vuelve a la chimenea. Ojo: en el saco va un regalo de más, que es para otra casa.'},
+ {tier:0,name:'Dos a la vez',cols:7,rows:10,parents:2,pair:true,
+  news:'Pistas de pareja',intro:'Ahora algunas pistas hablan de dos personas a la vez: lo que dicen vale para las dos.'},
+ {tier:0,name:'Tres peques',cols:8,rows:10,kids:3,pair:true,
+  news:'Más gente en casa',intro:'En esta casa hay tres peques: más camas que visitar y más pistas que cruzar.'},
+ {tier:0,name:'Shhh, hay perro',cols:8,rows:10,dogs:1,pair:true,
+  news:'Perro y galletas',intro:'El perro ladra si pasas a su lado sin calmarlo, y eso hace ruido. Para calmarlo, coge primero las galletas del plato junto al árbol y después toca su cesta para ir directo a dársela. El perro también tiene su regalo.'},
+ {tier:0,name:'Regalo para todos',cols:8,rows:11,parents:2,family:true,pair:true,loops:1,
+  news:'Regalo familiar',intro:'Uno de los regalos es para toda la familia y va bajo el árbol del salón. Lee la carta que hay junto al árbol.'},
+ // ---- FÁCIL ----
+ {tier:1,name:'Pistas al revés',cols:8,rows:10,parents:2,neg:true,pair:true,
+  news:'Pistas negativas',intro:'Ahora también se sueña con lo que alguien NO quiere. Úsalo para descartar y marca en la tabla de la libreta lo que vas quitando.'},
+ {tier:1,name:'Vienen los abuelos',cols:8,rows:11,grand:1,neg:true,pair:true,group:true,
+  news:'Pistas de grupo',intro:'Los abuelos pasan aquí la Nochebuena, y hay pistas que valen para todos los peques o para todos los mayores a la vez.'},
+ {tier:1,name:'Papelitos por la casa',cols:8,rows:11,parents:2,dogs:1,neg:true,pair:true,notes:2,loops:1,
+  news:'Notas',intro:'Hay notas con pistas repartidas por la casa: las reconocerás por la exclamación. La libreta te dice cuántas te quedan por leer.'},
+ {tier:1,name:'Tablas que crujen',cols:8,rows:11,parents:2,dogs:1,neg:true,pair:true,creaky:4,loops:1,
+  news:'Tablas que crujen',intro:'Cuidado con las tablas sueltas del suelo, las que tienen grietas: crujen al pisarlas y hacen ruido.'},
+ {tier:1,name:'Galletas escondidas',cols:8,rows:12,parents:2,dogs:1,neg:true,pair:true,group:true,notes:1,creaky:3,loops:1,cookie:'room',
+  news:'Galletas en otra habitación',intro:'Las galletas para la mascota ya no están junto al árbol: el mensaje de abajo te dirá dónde. Ve a por ellas antes de acercarte al perro.'},
+ // ---- MODERADO ----
+ {tier:2,name:'El gato vigilante',cols:9,rows:12,cats:1,neg:true,pair:true,group:true,notes:1,creaky:3,loops:1,cookie:'room',
+  news:'Gato',intro:'El gato pasea por su habitación y maúlla si te ve. Mira hacia donde camina: las casillas iluminadas delante de él son las que vigila. Pasa por detrás o cuando se dé la vuelta. Con una galleta en el bolsillo, tócalo para alcanzarlo y se hará tu amigo.'},
+ {tier:2,name:'Quién duerme dónde',cols:9,rows:12,parents:2,dogs:1,family:true,neg:true,pair:true,group:true,room:true,notes:1,creaky:4,loops:1,cookie:'room',
+  news:'Pistas de cuartos',intro:'Algunas pistas hablan de quien duerme en un cuarto concreto. Primero tendrás que saber quién duerme en cada uno.'},
+ {tier:2,name:'Dos de sobra',cols:9,rows:12,grand:1,cats:1,neg:true,pair:true,group:true,room:true,notes:2,creaky:4,loops:1,decoys:2,cookie:'room',
+  news:'Dos regalos de más',intro:'Ahora sobran dos regalos en el saco. Desconfía de todo y cruza bien las pistas.'},
+ {tier:2,name:'Perro de paso',cols:9,rows:12,parents:2,kids:3,dogs:1,neg:true,pair:true,group:true,room:true,notes:2,creaky:4,loops:2,decoys:2,cookie:'room',dogTransit:true,
+  news:'Perro en zona de paso',intro:'El perro duerme en una habitación por la que hay que pasar. Rodéalo sin acercarte o ve primero a por las galletas.'},
+ {tier:2,name:'Perro y gato',cols:9,rows:13,grand:1,dogs:1,cats:1,family:true,neg:true,pair:true,group:true,room:true,notes:2,creaky:4,loops:2,decoys:2,cookie:'room',dogTransit:true,
+  news:'Perro y gato juntos',intro:'Perro y gato en la misma casa: hay una galleta para cada uno. Piensa por dónde pasas.'},
+ // ---- DIFÍCIL ----
+ {tier:3,name:'Fallos ocultos',cols:9,rows:13,parents:2,kids:3,dogs:1,neg:true,pair:true,group:true,room:true,notes:2,creaky:5,loops:2,decoys:2,reveal:false,cookie:'room',dogTransit:true,
+  news:'Fallos ocultos',intro:'Desde ahora, al comprobar en la chimenea solo sabrás cuántos regalos fallan, no cuáles.'},
+ {tier:3,name:'Cruzar la cocina',cols:9,rows:13,grand:1,dogs:1,family:true,neg:true,pair:true,group:true,room:true,notes:2,creaky:5,loops:2,decoys:2,reveal:false,cookie:'cross',dogTransit:true,
+  news:'Camino a las galletas',intro:'Para llegar a las galletas hay que atravesar la habitación del perro. Existe un camino que no pasa a su lado: búscalo tocando el suelo paso a paso.'},
+ {tier:3,name:'Tres de sobra',cols:9,rows:13,parents:2,kids:3,cats:1,neg:true,pair:true,group:true,room:true,notes:2,creaky:5,loops:2,decoys:3,reveal:false,cookie:'cross',
+  news:'Tres regalos de más',intro:'Sobran tres regalos en el saco. Y las galletas están lejos: piensa bien el camino.'},
+ {tier:3,name:'Gato en el pasillo',cols:9,rows:13,grand:1,dogs:1,cats:1,family:true,neg:true,pair:true,group:true,room:true,notes:2,creaky:5,loops:2,decoys:3,reveal:false,cookie:'cross',dogTransit:true,catTransit:true,
+  news:'Gato en zona de paso',intro:'El gato vigila una habitación por la que hay que pasar: espera a que se dé la vuelta para cruzar.'},
+ {tier:3,name:'Familia numerosa',cols:10,rows:13,parents:2,kids:3,grand:2,dogs:1,cats:1,neg:true,pair:true,group:true,room:true,notes:2,creaky:5,loops:2,decoys:3,reveal:false,cookie:'cross',dogTransit:true,catTransit:true,
+  news:'Casa llena',intro:'La casa más llena hasta ahora. Organiza bien la ruta.'},
+ // ---- MUY DIFÍCIL ----
+ {tier:4,name:'Arriba y abajo',cols:9,rows:13,parents:2,kids:3,dogs:1,neg:true,pair:true,group:true,room:true,spatial:true,notes:2,creaky:5,loops:2,decoys:3,reveal:false,cookie:'cross',dogTransit:true,
+  news:'Pistas de posición',intro:'Algunas pistas hablan de dónde duerme cada cual: en la mitad de arriba o de abajo de la casa, a la izquierda o a la derecha, o en un cuarto pegado a la cocina, al baño o al salón.'},
+ {tier:4,name:'Antes del amanecer',cols:9,rows:13,parents:2,kids:2,grand:2,dogs:1,family:true,neg:true,pair:true,group:true,room:true,spatial:true,notes:2,creaky:5,loops:2,decoys:3,reveal:false,dawn:true,cookie:'cross',dogTransit:true,
+  news:'Amanecer',intro:'Mira la barra del amanecer: cada paso cuenta. Si das demasiados, sale el sol y te pillan.'},
+ {tier:4,name:'Amanecer vigilado',cols:10,rows:13,parents:2,kids:3,grand:1,dogs:1,cats:1,neg:true,pair:true,group:true,room:true,spatial:true,notes:2,creaky:5,loops:2,decoys:3,reveal:false,dawn:true,cookie:'cross',dogTransit:true,catTransit:true,
+  news:'Prisas y vigilancia',intro:'Amanecer, perro y gato a la vez: cada paso y cada espera cuentan.'},
+ {tier:4,name:'La casa laberinto',cols:10,rows:14,parents:2,kids:3,grand:2,dogs:1,family:true,neg:true,pair:true,group:true,room:true,spatial:true,notes:3,creaky:6,loops:3,decoys:3,reveal:false,cookie:'cross',dogTransit:true,
+  news:'Más pasillos',intro:'Esta casa tiene muchas puertas y caminos. Cuidado con no dar vueltas de más.'},
+ {tier:4,name:'La gran Nochebuena',cols:10,rows:14,parents:2,kids:3,grand:2,dogs:1,cats:1,family:true,neg:true,pair:true,group:true,room:true,spatial:true,notes:3,creaky:6,loops:3,decoys:3,reveal:false,dawn:true,cookie:'cross',dogTransit:true,catTransit:true,
+  news:'Todo a la vez',intro:'La última casa de la noche, con todo lo aprendido. ¡Suerte, Papá Noel!'}
+].map((l,i)=>Object.assign({},BASE,l,{n:i+1}));
+const SEEDS=Array.from({length:25},(_,i)=>1225+i*1009);
+SEEDS[21]=24605;SEEDS[22]=25614; // semillas elegidas para que la dificultad crezca de forma ordenada dentro del nivel "muy difícil"
+
+// Arquitectura para niveles aleatorios infinitos: dificultad 1..10 interpolada.
+function randomConfig(d){
+  d=Math.max(1,Math.min(LEVELS.length,d|0));
+  const c=Object.assign({},LEVELS[d-1]);
+  c.name='Casa sorpresa';c.news='Casa aleatoria';c.intro='Una casa generada al azar con dificultad '+d+'.';c.random=true;
+  return c;
+}
+
+/* ---------- 4. Solver (unicidad de la solución) ---------- */
+function countM(dom,cap){
+  const order=dom.map((d,i)=>i).sort((a,b)=>dom[a].length-dom[b].length);let n=0;
+  const rec=(k,used)=>{if(n>=cap)return;if(k===order.length){n++;return}for(const g of dom[order[k]])if(!(used&(1<<g)))rec(k+1,used|(1<<g))};
+  rec(0,0);return n;
+}
+function applyClue(dom,c,sack){const d=dom.slice();for(const s of c.subj)d[s]=d[s].filter(g=>sack[g].tags.includes(c.tag)===c.pos);return d}
+
+/* ---------- 4b. Evaluador de dificultad (razona como una persona) ----------
+   Técnicas, de menor a mayor exigencia:
+   directo   = cruzando las pistas de UNA persona solo queda un regalo
+   descarte  = queda un regalo tras quitar los ya asignados a otros
+   único     = "este regalo solo le puede valer a X" (exige saber que no sobra)
+   pareja    = dos personas con los mismos dos regalos posibles: nadie más los tiene
+   trío      = lo mismo con tres personas y tres regalos
+   tanteo    = no se resuelve sin probar y equivocarse (se rechaza siempre) */
+const TIERS=['Muy fácil','Fácil','Moderado','Difícil','Muy difícil'];
+function rateClues(L,clues){
+  let d=L.slots.map(s=>L.sack.map((g,i)=>i).filter(i=>!!L.sack[i].pet===(s.kind==='p')));
+  for(const c of clues)d=applyClue(d,c,L.sack);
+  const n=d.length,asg=new Array(n).fill(-1),st={directo:0,descarte:0,unico:0,tanteo:0};
+  const groups=[L.slots.map((s,i)=>s.kind!=='p'?i:-1).filter(i=>i>=0),L.slots.map((s,i)=>s.kind==='p'?i:-1).filter(i=>i>=0)];
+  let waves=0;
+  while(asg.some(a=>a<0)){
+    // una ronda: todo lo que se deduce con lo que ya se sabe
+    const found=[];
+    for(let sl=0;sl<n;sl++)if(asg[sl]<0&&d[sl].length===1)found.push([sl,d[sl][0],waves===0?'directo':'descarte']);
+    if(!found.length)for(const gr of groups){const un=gr.filter(sl=>asg[sl]<0);if(!un.length)continue;
+      const U=new Set();un.forEach(sl=>d[sl].forEach(g=>U.add(g)));if(U.size!==un.length)continue;
+      for(const g of U){const h=un.filter(sl=>d[sl].includes(g));if(h.length===1)found.push([h[0],g,'unico'])}}
+    if(!found.length){st.tanteo++;break}
+    waves++;
+    for(const[sl,g,k]of found){if(asg[sl]>=0)continue;asg[sl]=g;st[k]++;for(let t=0;t<n;t++)if(t!==sl)d[t]=d[t].filter(x=>x!==g)}
+  }
+  const ind=clues.filter(c=>c.type!=='self'||!c.pos).length/Math.max(1,clues.length);
+  const decoys=L.sack.length-L.slots.length;
+  const per=L.slots.map((s,si)=>clues.filter(c=>c.subj.includes(si)).length),maxPer=Math.max(...per);
+  const W=c=>c.type==='group'||c.type==='room'||c.type==='space'?2:c.type==='pair'?(c.pos?1.5:2):(c.pos?1:1.5);
+  const load=clues.reduce((a,c)=>a+W(c),0)/n;
+  // puntuación: rondas encadenadas + "únicos" + pistas indirectas + pistas a cruzar por persona + tamaño de la familia + regalos que sobran
+  const score=st.tanteo?99:(waves-1)*2+st.unico*2+ind*3+(maxPer-1)*1.5+(load-1)*1.5+(n-3)*.6+decoys*.8;
+  const cut=[8,11,14.5,18];let tier=st.tanteo?5:cut.filter(x=>score>=x).length;
+  return{tier,score:Math.round(score*10)/10,waves,ind:Math.round(ind*100),maxPer,steps:st,clues:clues.length};
+}
+
+/* ---------- 5. Generador ---------- */
+function ek(x1,y1,x2,y2){return(x1<x2||(x1===x2&&y1<y2))?x1+','+y1+','+x2+','+y2:x2+','+y2+','+x1+','+y1}
+function passable(L,x1,y1,x2,y2){if(x2<0||y2<0||x2>=L.cols||y2>=L.rows)return false;if(L.cellRoom[y1][x1]===L.cellRoom[y2][x2])return true;return L.doors.has(ek(x1,y1,x2,y2))}
+function bfs(L,sx,sy){
+  const dist=L.cellRoom.map(r=>r.map(()=>-1)),prev={};dist[sy][sx]=0;const q=[[sx,sy]];
+  while(q.length){const[x,y]=q.shift();for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy;if(!passable(L,x,y,nx,ny)||L.blocked[ny][nx]||dist[ny][nx]>=0)continue;dist[ny][nx]=dist[y][x]+1;prev[nx+','+ny]=[x,y];q.push([nx,ny])}}
+  return{dist,prev};
+}
+function accessCells(L,o){const r=[];for(const[dx,dy]of DIRS){const nx=o.x+dx,ny=o.y+dy;if(passable(L,o.x,o.y,nx,ny)&&!L.blocked[ny][nx])r.push([nx,ny])}return r}
+function validate(L){
+  const{dist}=bfs(L,L.start.x,L.start.y);
+  for(let y=0;y<L.rows;y++)for(let x=0;x<L.cols;x++)if(!L.blocked[y][x]&&dist[y][x]<0)return false;
+  for(const o of L.objects)if(o.need&&!accessCells(L,o).length)return false;
+  return true;
+}
+function partition(rect,rooms,R,budget){
+  if(--budget.n<0)return null;
+  const minOf=g=>g.length===1?(g[0].type==='bano'?2:3):3;
+  if(rooms.length===1){const m=minOf(rooms);if(rect.w<m||rect.h<m)return null;if(Math.max(rect.w,rect.h)>Math.max(4,Math.round(Math.min(rect.w,rect.h)*2)))return null;return[Object.assign({},rect,{room:rooms[0]})]}
+  for(let a=0;a<10;a++){
+    const rs=R.shuffle(rooms.slice()),k=1+R.int(rs.length-1),A=rs.slice(0,k),B=rs.slice(k);
+    const wa=A.reduce((s,r)=>s+r.w,0),wb=B.reduce((s,r)=>s+r.w,0);
+    const pref=rect.w>rect.h+1?'v':rect.h>rect.w+1?'h':(R()<.5?'v':'h');
+    for(const o of[pref,pref==='v'?'h':'v']){
+      const dim=o==='v'?rect.w:rect.h,mA=minOf(A),mB=minOf(B);
+      let cut=Math.round(dim*wa/(wa+wb));cut=Math.max(mA,Math.min(dim-mB,cut));
+      if(cut<mA||dim-cut<mB)continue;
+      const ra=o==='v'?{x:rect.x,y:rect.y,w:cut,h:rect.h}:{x:rect.x,y:rect.y,w:rect.w,h:cut};
+      const rb=o==='v'?{x:rect.x+cut,y:rect.y,w:rect.w-cut,h:rect.h}:{x:rect.x,y:rect.y+cut,w:rect.w,h:rect.h-cut};
+      if(ra.w*ra.h<A.length*8||rb.w*rb.h<B.length*8)continue;
+      const pa=partition(ra,A,R,budget);if(!pa)continue;
+      const pb=partition(rb,B,R,budget);if(!pb)continue;
+      return pa.concat(pb);
+    }
+  }
+  return null;
+}
+
+function generateLevel(cfg,seed){
+  for(let t=0;t<400;t++){const lv=tryGenerate(cfg,RNG(seed+t*7919));if(lv){lv.seed=seed;return lv}}
+  const relaxed=Object.assign({},cfg,{relax:true});
+  for(let t=0;t<200;t++){const lv=tryGenerate(relaxed,RNG(seed+t*104729));if(lv){lv.seed=seed;return lv}}
+  throw new Error('No se pudo generar la casa');
+}
+
+function tryGenerate(cfg,R){
+  const L={cfg,cols:cfg.cols,rows:cfg.rows,objects:[],people:[],pets:[],slots:[],srcs:[]};
+  L.W=L.cols*T+OX*2;L.H=L.rows*T+OY+6;
+  /* --- familia --- */
+  // nombres que no se confundan en la misma casa (Dani/Daniela, Lola/Dolores, Mario/Marta...)
+  const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const NICK=[['lola','dolores'],['pepe','jose'],['paco','francisco'],['rafa','rafael'],['dani','daniel'],['nico','nicolas'],['alex','alejandro'],['concha','concepcion']];
+  const alike=(a,b)=>{a=norm(a);b=norm(b);return a.slice(0,3)===b.slice(0,3)||a.includes(b)||b.includes(a)||NICK.some(([x,y])=>(a===x&&b===y)||(a===y&&b===x))};
+  const used=new Set();const nm=pool=>{const c=R.shuffle(NAMES[pool].slice()).find(n=>![...used].some(u=>alike(u,n)));if(!c)return null;used.add(c);return c};
+  const mk=(kind,role,g,pool)=>({kind,role,gender:g,name:nm(pool),skin:R.pick(SKIN),hair:kind==='g'?R.pick(GHAIR):R.pick(HAIR),
+    style:kind==='g'&&R()<.5?'cap':R.pick(['short','long','curly','bun']),blanket:R.pick(BLANKETS)});
+  for(let i=0;i<cfg.parents;i++){const g=R()<.5?'F':'M';L.people.push(mk('a',g==='F'?'Mamá':'Papá',g,'a'+g))}
+  for(let i=0;i<cfg.kids;i++){const g=R()<.5?'F':'M';L.people.push(mk('k',g==='F'?'Hija':'Hijo',g,'k'+g))}
+  for(let i=0;i<cfg.grand;i++){const g=R()<.5?'F':'M';L.people.push(mk('g',g==='F'?'Abuela':'Abuelo',g,'g'+g))}
+  for(let i=0;i<cfg.dogs;i++)L.pets.push({species:'dog',name:nm('dog'),col:R.pick(DOGCOL)});
+  for(let i=0;i<cfg.cats;i++)L.pets.push({species:'cat',name:nm('cat'),col:R.pick(CATCOL)});
+  if(L.people.some(p=>!p.name)||L.pets.some(p=>!p.name))return null;
+  /* --- habitaciones --- */
+  const rooms=[{type:'salon',w:2.6},{type:'cocina',w:1.3}];
+  const beds=[];
+  const parents=L.people.filter(p=>p.kind==='a'),kids=L.people.filter(p=>p.kind==='k'),grands=L.people.filter(p=>p.kind==='g');
+  beds.push({occ:parents,name:'Dormitorio principal',inName:'el dormitorio principal',color:'#9a3b4e'});
+  const ks=R.shuffle(kids.slice());const cols=R.shuffle(ROOMCOL.slice());
+  while(ks.length){const n=(cfg.room||ks.length===1||R()<.55)?1:2;const occ=ks.splice(0,n);const c=cols.pop();beds.push({occ,name:'Cuarto '+c[0],inName:'el cuarto '+c[0],color:c[1]})}
+  if(grands.length)beds.push({occ:grands,name:'Cuarto de invitados',inName:'el cuarto de invitados',color:'#566c86'});
+  beds.forEach(b=>rooms.push({type:'dorm',w:.9+.35*b.occ.length,bed:b}));
+  if(L.cols*L.rows/(rooms.length+1)>=13)rooms.push({type:'bano',w:.7});
+  const parts=partition({x:0,y:0,w:L.cols,h:L.rows},rooms,R,{n:4000});
+  if(!parts)return null;
+  L.rooms=parts.map(p=>{const r=p.room;return{x:p.x,y:p.y,w:p.w,h:p.h,type:r.type,bed:r.bed||null,
+    name:r.type==='salon'?'Salón':r.type==='cocina'?'Cocina':r.type==='bano'?'Baño':r.bed.name,
+    inName:r.bed?r.bed.inName:'',color:r.bed?r.bed.color:null}});
+  const salon=L.rooms.find(r=>r.type==='salon');if(salon.w*salon.h<12)return null;
+  const coc=L.rooms.find(r=>r.type==='cocina');if(coc.w*coc.h<9)return null;
+  L.cellRoom=[];for(let y=0;y<L.rows;y++){L.cellRoom.push([]);for(let x=0;x<L.cols;x++)L.cellRoom[y].push(-1)}
+  L.rooms.forEach((r,i)=>{for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)L.cellRoom[y][x]=i});
+  /* --- puertas (árbol de expansión + bucles) --- */
+  const edges={};
+  for(let y=0;y<L.rows;y++)for(let x=0;x<L.cols;x++)for(const[dx,dy]of[[1,0],[0,1]]){const nx=x+dx,ny=y+dy;if(nx>=L.cols||ny>=L.rows)continue;const a=L.cellRoom[y][x],b=L.cellRoom[ny][nx];if(a===b)continue;const k=Math.min(a,b)+'-'+Math.max(a,b);(edges[k]=edges[k]||[]).push([x,y,nx,ny])}
+  L.doors=new Set();const doorCells=new Set();
+  const addDoor=list=>{const inner=list.length>2?list.slice(1,-1):list;const d=R.pick(inner);L.doors.add(ek(...d));doorCells.add(d[0]+','+d[1]);doorCells.add(d[2]+','+d[3])};
+  const si=L.rooms.indexOf(salon),conn=new Set([si]),usedE=new Set();
+  while(conn.size<L.rooms.length){const opts=Object.keys(edges).filter(k=>{const[a,b]=k.split('-').map(Number);return conn.has(a)!==conn.has(b)});if(!opts.length)return null;const k=R.pick(opts);addDoor(edges[k]);usedE.add(k);k.split('-').map(Number).forEach(i=>conn.add(i))}
+  for(let i=0;i<cfg.loops;i++){const opts=Object.keys(edges).filter(k=>!usedE.has(k));if(!opts.length)break;const k=R.pick(opts);addDoor(edges[k]);usedE.add(k)}
+  /* --- muebles --- */
+  L.blocked=L.cellRoom.map(r=>r.map(()=>null));
+  const reserved=new Set(doorCells);
+  const cellsOf=(r,f)=>{const c=[];for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)if(!f||f(x,y))c.push([x,y]);return c};
+  const isEdge=r=>(x,y)=>x===r.x||x===r.x+r.w-1||y===r.y||y===r.y+r.h-1;
+  const top=r=>(x,y)=>y===r.y;
+  const place=(o,cands)=>{R.shuffle(cands);for(const[x,y]of cands){if(L.blocked[y][x]||reserved.has(x+','+y))continue;L.blocked[y][x]=o;o.x=x;o.y=y;L.objects.push(o);if(validate(L))return true;L.objects.pop();L.blocked[y][x]=null}return false};
+  // chimenea + salida
+  const chC=R.shuffle(cellsOf(salon,(x,y)=>y===salon.y&&!reserved.has(x+','+y)&&!reserved.has(x+','+(y+1))));
+  if(!chC.length)return null;
+  const[cx,cy]=chC[0];L.start={x:cx,y:cy+1};reserved.add(cx+','+(cy+1));
+  const chim={kind:'chimney',need:true};L.blocked[cy][cx]=chim;chim.x=cx;chim.y=cy;L.objects.push(chim);
+  const tree={kind:'tree',need:true};if(!place(tree,cellsOf(salon,isEdge(salon))))return null;
+  // camas
+  for(const r of L.rooms.filter(r=>r.type==='dorm')){
+    const couple=r.bed.occ.length===2&&r.bed.occ.every(p=>p.kind!=='k');
+    if(couple){
+      const[a,b]=r.bed.occ;const oa={kind:'bed',need:true,person:a,join:'L'},ob={kind:'bed',need:true,person:b,join:'R'};
+      a.room=r;b.room=r;a.bed=oa;b.bed=ob;let ok=false;
+      const rows=[r.y].concat(R.shuffle(cellsOf(r,isEdge(r)).map(c=>c[1]).filter((y,i,arr)=>y!==r.y&&arr.indexOf(y)===i)));
+      for(const y of rows){
+        for(const x of R.shuffle(Array.from({length:r.w-1},(_,i)=>r.x+i))){
+          const free=(xx)=>!L.blocked[y][xx]&&!reserved.has(xx+','+y);
+          if(!free(x)||!free(x+1))continue;
+          L.blocked[y][x]=oa;L.blocked[y][x+1]=ob;oa.x=x;oa.y=y;ob.x=x+1;ob.y=y;L.objects.push(oa,ob);
+          if(validate(L)){ok=true;break}
+          L.objects.splice(-2,2);L.blocked[y][x]=null;L.blocked[y][x+1]=null}
+        if(ok)break}
+      if(!ok)return null;
+    }else for(const p of r.bed.occ){const o={kind:'bed',need:true,person:p};p.room=r;p.bed=o;
+      if(!place(o,cellsOf(r,top(r)))&&!place(o,cellsOf(r,isEdge(r))))return null}
+    if(R()<.7)place({kind:'nightstand',need:true},cellsOf(r,top(r)));
+  }
+  // mascotas
+  // las mascotas nunca duermen en el salón (de ahí sale Papá Noel). Pueden dormir en cualquier otra habitación;
+  // desde "moderado", el perro (y luego el gato) elige una habitación de paso, con dos puertas o más.
+  const doorsOf=r=>{const i=L.rooms.indexOf(r),nb=new Set();for(const k of L.doors){const[x1,y1,x2,y2]=k.split(',').map(Number);const a=L.cellRoom[y1][x1],b=L.cellRoom[y2][x2];if(a===i)nb.add(b);if(b===i)nb.add(a)}return nb.size};
+  const petUsed=new Set();
+  for(const pet of L.pets){
+    const transit=pet.species==='dog'?cfg.dogTransit:cfg.catTransit;
+    let order=R.shuffle(L.rooms.filter(r=>r!==salon&&!petUsed.has(r)&&r.w*r.h>=(pet.species==='cat'?8:6)&&(!transit||doorsOf(r)>=2)));
+    if(!order.length)return null;
+    const o={kind:'basket',need:true,pet};pet.basket=o;
+    if(!order.some(r=>place(o,cellsOf(r,isEdge(r)))))return null;
+    pet.room=L.rooms[L.cellRoom[o.y][o.x]];petUsed.add(pet.room)}
+  place({kind:'fridge',need:true},cellsOf(coc,top(coc)));
+  place({kind:'stove'},cellsOf(coc,top(coc)));
+  if(!place({kind:'table',need:true},cellsOf(coc,(x,y)=>!isEdge(coc)(x,y))))place({kind:'table',need:true},cellsOf(coc,isEdge(coc)));
+  place({kind:'sofa',need:true},cellsOf(salon,(x,y)=>y===salon.y+salon.h-1||x===salon.x||x===salon.x+salon.w-1));
+  { // comprobación: de la chimenea al árbol se llega sin salir del salón
+    const si=L.rooms.indexOf(salon),acc=new Set(accessCells(L,tree).map(c=>c.join(','))),seen=new Set([L.start.x+','+L.start.y]),q=[[L.start.x,L.start.y]];let ok=false;
+    while(q.length){const[x,y]=q.shift();if(acc.has(x+','+y)){ok=true;break}
+      for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=L.cols||ny>=L.rows||L.cellRoom[ny][nx]!==si||L.blocked[ny][nx]||seen.has(nx+','+ny))continue;seen.add(nx+','+ny);q.push([nx,ny])}}
+    if(!ok)return null}
+  { // dónde están las galletas y comprobación de que se llega sin llamar la atención de ninguna mascota
+    L.cookieObj=tree;L.cookieLabel='junto al árbol';
+    const dogs=L.pets.filter(p=>p.species==='dog'),cats=L.pets.filter(p=>p.species==='cat');
+    const dogRooms=new Set(dogs.map(p=>L.cellRoom[p.basket.y][p.basket.x])),catRooms=new Set(cats.map(p=>L.cellRoom[p.basket.y][p.basket.x]));
+    const inDogZone=(x,y)=>dogs.some(p=>Math.max(Math.abs(x-p.basket.x),Math.abs(y-p.basket.y))<=1&&L.cellRoom[y][x]===L.cellRoom[p.basket.y][p.basket.x]);
+    const reach=(o,avoid)=>{const acc=new Set(accessCells(L,o).filter(([x,y])=>!avoid(x,y)).map(c=>c.join(',')));const seen=new Set([L.start.x+','+L.start.y]),q=[[L.start.x,L.start.y]];
+      while(q.length){const[x,y]=q.shift();if(acc.has(x+','+y))return true;for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(!passable(L,x,y,nx,ny)||L.blocked[ny][nx]||seen.has(k)||avoid(nx,ny))continue;seen.add(k);q.push([nx,ny])}}return false};
+    const safe=(x,y)=>inDogZone(x,y)||catRooms.has(L.cellRoom[y][x]);
+    if(L.pets.length&&cfg.cookie!=='tree'){
+      const mode=cfg.cookie==='cross'&&dogs.length?'cross':'room';
+      const cands=R.shuffle(L.objects.filter(o=>(o.kind==='table'||o.kind==='nightstand')&&!catRooms.has(L.cellRoom[o.y][o.x])&&(mode==='cross'||!dogRooms.has(L.cellRoom[o.y][o.x]))));
+      const ok=cands.find(o=>reach(o,safe)&&(mode!=='cross'||!reach(o,(x,y)=>safe(x,y)||dogRooms.has(L.cellRoom[y][x]))));
+      if(!ok)return null;
+      L.cookieObj=ok;const rm=L.rooms[L.cellRoom[ok.y][ok.x]];
+      L.cookieLabel=ok.kind==='table'?'en la mesa de la cocina':'en la mesilla del '+rm.name.toLowerCase();
+    }
+    if(L.pets.length&&!reach(L.cookieObj,safe))return null;
+  }
+  const bano=L.rooms.find(r=>r.type==='bano');
+  if(bano){place({kind:'bath'},cellsOf(bano,isEdge(bano)));place({kind:'toilet'},cellsOf(bano,isEdge(bano)))}
+  /* --- huecos de regalo (slots) --- */
+  L.people.forEach(p=>{p.slot=L.slots.length;L.slots.push({kind:p.kind==='k'?'k':'a',name:p.name,person:p,obj:p.bed})});
+  L.pets.forEach(p=>{p.slot=L.slots.length;L.slots.push({kind:'p',name:p.name,pet:p,obj:p.basket})});
+  if(cfg.family){L.famSlot=L.slots.length;L.slots.push({kind:'f',name:'La familia',obj:tree});tree.fam=true}
+  /* --- regalos parecidos entre sí y solución aleatoria (nunca por género) --- */
+  const sig=g=>g.tags.slice().sort().join('|');
+  const overlap=(g,set)=>set.reduce((a,h)=>a+g.tags.filter(t=>h.tags.includes(t)).length,0);
+  const pickSimilar=(pool,taken)=>{
+    const twin=(a,b)=>a.tags.filter(x=>!b.tags.includes(x)).length+b.tags.filter(x=>!a.tags.includes(x)).length<=1;
+    pool=pool.filter(g=>!taken.includes(g)&&!taken.some(h=>sig(h)===sig(g))&&!((cfg.tier||0)<=1&&taken.some(h=>!!h.pet===!!g.pet&&twin(g,h))));if(!pool.length)return null;
+    const same=taken.filter(h=>!!h.pet===!!pool[0].pet);if(!same.length)return R.pick(pool);
+    const sc=pool.map(g=>overlap(g,same)),mx=Math.max(...sc);const top=(L.slots.length>=7&&R()<.6)?pool.filter((g,i)=>sc[i]>0):pool.filter((g,i)=>sc[i]>0&&sc[i]>=mx-1); // en casas grandes, parecidos pero no tanto: si no, faltan rasgos para distinguirlos
+    return R.pick(top.length?top:pool)};
+  const chosen=[],solG=[];let themed=false;
+  const THEME=cfg.n?['crear','fuera','cocina','musica','pilas','abrigo','retos','jardin','ciencia','leer','comer','luz'][(cfg.n-1)%12]:null;
+  for(const si of R.shuffle(L.slots.map((s,i)=>i))){
+    const s=L.slots[si];let pool;
+    if(s.kind==='p')pool=PET_GIFTS.filter(g=>g.for.includes(s.pet.species==='dog'?'d':'c'));
+    else if(s.kind==='f')pool=GIFTS.filter(g=>g.for.includes('f'));
+    else pool=GIFTS.filter(g=>g.for.includes(s.kind==='k'?'k':'a'));
+    if(THEME&&!themed&&s.kind!=='p'){const tp=pool.filter(g=>g.tags.includes(THEME));if(tp.length){pool=tp;themed=true}} // cada casa arranca de un tema distinto
+    const g=pickSimilar(pool,chosen);if(!g)return null;chosen.push(g);solG[si]=g;
+  }
+  const extra=[];
+  for(let i=0;i<cfg.decoys;i++){
+    let pool=(L.pets.length&&i===1)?PET_GIFTS:GIFTS; // con mascotas, uno de los sobrantes es de mascota
+    // sin pistas negativas, el sobrante tiene que poder descartarse con pistas afirmativas: cada regalo de verdad debe tener algún rasgo que el sobrante no tenga
+    if(!cfg.neg)pool=pool.filter(d=>d.for!=='f'&&chosen.filter(g=>!!g.pet===!!d.pet).every(g=>g.tags.some(t=>!d.tags.includes(t))));
+    const g=pickSimilar(pool,chosen.concat(extra));if(!g)return null;extra.push(g)}
+  L.sack=R.shuffle(chosen.concat(extra));
+  L.sol=solG.map(g=>L.sack.indexOf(g));
+  L.sackCol=L.sack.map((g,i)=>BOXCOL[i%BOXCOL.length]);
+  /* --- pistas cruzadas: nadie habla de sí mismo y ninguna pista decide sola --- */
+  const humanG=[],petG=[];L.sack.forEach((g,i)=>(g.pet?petG:humanG).push(i));
+  const initDom=()=>L.slots.map(s=>s.kind==='p'?petG.slice():humanG.slice());
+  const d0=initDom();
+  const has=(s,t)=>L.sack[L.sol[s]].tags.includes(t);
+  const isHuman=s=>L.slots[s].kind==='k'||L.slots[s].kind==='a';
+  // pista "débil": deja al menos 2 regalos posibles. En "muy fácil" se admite UNA pista que lo resuelva sola (marcada como pins)
+  const weak=c=>c.subj.every(s=>{const after=d0[s].filter(g=>L.sack[g].tags.includes(c.tag)===c.pos);
+    if(after.length===d0[s].length)return L.slots[s].kind==='p'&&d0[s].length===1&&c.pos; // no aporta (salvo para nombrar a una mascota)
+    if(after.length===1&&L.slots[s].kind!=='p'){c.pins=true;return(cfg.tier||0)===0}
+    return after.length>=2||L.slots[s].kind==='p'}); // las mascotas tienen pocos regalos posibles: sus pistas pueden ser directas
+  const cands=[];const push=c=>{if(weak(c))cands.push(c)};
+  // límites del árbol: muy fácil = solo pistas afirmativas y como mucho 2 por persona; fácil = como mucho 1 indirecta y 3 pistas por persona
+  const gateOK=cl=>{const t=cfg.tier||0;if(t>=2)return true;
+    const per=L.slots.map(()=>0),indp=L.slots.map(()=>0);
+    for(const c of cl){if(t===0&&(!c.pos||(c.type!=='self'&&c.type!=='pair')))return false;for(const si of c.subj){per[si]++;if(!(c.type==='self'&&c.pos))indp[si]++}}
+    return t===0?Math.max(...per)<=2&&cl.filter(c=>c.pins).length<=1:Math.max(...per)<=3&&Math.max(...indp)<=1};
+  // pistas de cuarto o de zona: "quien duerme…" incluye a las mascotas de ese sitio, así que también deben cumplirla
+  const petsOK=(pets,t,pos)=>pets.every(p=>has(p.slot,t)===pos);
+  L.slots.forEach((s,si)=>{
+    const tags=s.kind==='p'?PET_TAGS:HUMAN_TAGS;const single=s.person&&s.person.room.bed.occ.length===1;
+    const roomPets=s.person?L.pets.filter(p=>p.room===s.person.room):[];
+    for(const t of tags){const pos=has(si,t);if(!pos&&!cfg.neg)continue;
+      push({type:'self',subj:[si],tag:t,pos,about:si});
+      if(cfg.room&&single&&petsOK(roomPets,t,pos))push({type:'room',subj:[si],tag:t,pos,about:si,room:s.person.room})}
+  });
+  if(cfg.pair){const hs=L.slots.map((s,i)=>i).filter(isHuman);
+    for(let a=0;a<hs.length;a++)for(let b=a+1;b<hs.length;b++)for(const t of HUMAN_TAGS){const A=has(hs[a],t),B=has(hs[b],t);
+      if(A&&B)push({type:'pair',subj:[hs[a],hs[b]],tag:t,pos:true});else if(!A&&!B&&cfg.neg)push({type:'pair',subj:[hs[a],hs[b]],tag:t,pos:false})}}
+  if(cfg.spatial){ // dónde duerme cada cual dentro de la cuadrícula de la casa (estilo Murdoku)
+    const sleepers=L.people.map(p=>p.slot),nH=sleepers.length;
+    const zones=[];
+    const midR=(L.rows-1)/2,midC=(L.cols-1)/2,bedOf=si=>L.slots[si].person.bed;
+    const bk=p=>p.basket;
+    if(!sleepers.some(si=>bedOf(si).y===midR)&&!L.pets.some(p=>bk(p).y===midR)){zones.push(['en la mitad de arriba de la casa',sleepers.filter(si=>bedOf(si).y<midR),L.pets.filter(p=>bk(p).y<midR)]);zones.push(['en la mitad de abajo de la casa',sleepers.filter(si=>bedOf(si).y>midR),L.pets.filter(p=>bk(p).y>midR)])}
+    if(!sleepers.some(si=>bedOf(si).x===midC)&&!L.pets.some(p=>bk(p).x===midC)){zones.push(['en la mitad izquierda de la casa',sleepers.filter(si=>bedOf(si).x<midC),L.pets.filter(p=>bk(p).x<midC)]);zones.push(['en la mitad derecha de la casa',sleepers.filter(si=>bedOf(si).x>midC),L.pets.filter(p=>bk(p).x>midC)])}
+    for(const rt of [['cocina','a la cocina'],['bano','al baño'],['salon','al salón']]){const rr=L.rooms.findIndex(r=>r.type===rt[0]);if(rr<0)continue;
+      const touch=new Set();for(let y=0;y<L.rows;y++)for(let x=0;x<L.cols;x++){if(L.cellRoom[y][x]!==rr)continue;for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=L.cols||ny>=L.rows)continue;const o=L.cellRoom[ny][nx];if(o!==rr)touch.add(o)}}
+      zones.push(['en un cuarto pegado '+rt[1],sleepers.filter(si=>touch.has(L.rooms.indexOf(L.slots[si].person.room))),L.pets.filter(p=>touch.has(L.rooms.indexOf(p.room)))])}
+    for(const[where,mem,zp]of zones){if(!mem.length||mem.length===nH)continue;
+      for(const t of HUMAN_TAGS){const all=mem.every(si=>has(si,t))&&petsOK(zp,t,true),none=mem.every(si=>!has(si,t))&&petsOK(zp,t,false);
+        if(all)push({type:'space',subj:mem,tag:t,pos:true,where});if(none&&cfg.neg)push({type:'space',subj:mem,tag:t,pos:false,where})}}
+  }
+  if(cfg.group){
+    const groups=[['peques',L.slots.map((s,i)=>s.kind==='k'?i:-1).filter(i=>i>=0)],['mayores',L.slots.map((s,i)=>s.kind==='a'?i:-1).filter(i=>i>=0)]];
+    for(const[gname,mem]of groups){if(mem.length<2)continue;
+      for(const t of HUMAN_TAGS){const all=mem.every(s=>has(s,t)),none=mem.every(s=>!has(s,t));
+        if(none&&cfg.neg)push({type:'group',subj:mem,tag:t,pos:false,group:gname});
+        if(all)push({type:'group',subj:mem,tag:t,pos:true,group:gname})}}
+  }
+  // pistas repetidas: mismo rasgo y sentido solo una vez. En casas grandes se admite una segunda vez si es otro tipo de pista y otras personas
+  const big=L.slots.length>=7;
+  const clash=(c,cl)=>{const same=cl.filter(x=>x.tag===c.tag&&x.pos===c.pos);if(!same.length)return false;if(!big||same.length>=2)return true;return same.some(x=>x.type===c.type||x.subj.some(t=>c.subj.includes(t)))};
+  let dom=initDom();const clues=[];
+  const dsum=d=>d.reduce((a,x)=>a+x.length,0);
+  let cnt=countM(dom,300),guard=0;
+  if((cfg.tier||0)>=2){ // niveles exigentes: se añaden pistas eligiendo, entre una muestra al azar, la que más descarta; luego se poda
+    const spaceFirst=cands.filter(c=>c.type==='space');
+    for(let it=0;it<80&&cnt>1;it++){
+      const tp=new Set(clues.map(x=>x.tag+x.pos)),tc={};clues.forEach(x=>tc[x.tag]=(tc[x.tag]||0)+1);
+      const ds0=dom.reduce((a,x)=>a+x.length,0);
+      const elig=cands.filter(c=>!clues.includes(c)&&!clash(c,clues));
+      const pool=(cfg.spatial&&clues.filter(x=>x.type==='space').length<2?elig.filter(c=>c.type==='space'):[]).concat(R.shuffle(elig).slice(0,12));
+      let best=null,bv=0;
+      for(const c of pool){const d2=applyClue(dom,c,L.sack);if(d2.some(x=>!x.length))continue;const v=ds0-d2.reduce((a,x)=>a+x.length,0)+R()*.5;if(v>bv+.5||(best===null&&v>.5)){bv=v;best={c,d2}}}
+      if(!best)break;clues.push(best.c);dom=best.d2;cnt=countM(dom,300)}
+    guard=999;
+  }
+  while(cnt>1&&guard++<90){
+    const ds0=dsum(dom),opts=[];
+    const tp=new Set(clues.map(c=>c.tag+c.pos)),tc={};clues.forEach(c=>tc[c.tag]=(tc[c.tag]||0)+1);
+    for(const c of cands){if(clues.includes(c)||clash(c,clues)||!gateOK(clues.concat([c])))continue;const d2=applyClue(dom,c,L.sack);if(d2.some(x=>!x.length))continue;const n=countM(d2,300),ds=dsum(d2);if(n<cnt||(n>=300&&ds<ds0))opts.push({c,d2,n})}
+    if(!opts.length)return null;
+    const w=opts.map(o=>{let v={self:1,room:1.4,pair:1.5,group:1.5,space:2}[o.c.type];if(!o.c.pos)v*=1.1;
+      if(o.c.subj.some(s=>dom[s].length>1&&o.d2[s].length===1))v*=.3;return v});
+    let r=R()*w.reduce((a,b)=>a+b,0),pick=opts[opts.length-1];for(let i=0;i<opts.length;i++){r-=w[i];if(r<=0){pick=opts[i];break}}
+    clues.push(pick.c);dom=pick.d2;cnt=pick.n;
+  }
+  if(cnt!==1)return null;
+  const uniq=cl=>{let d=initDom();for(const c of cl)d=applyClue(d,c,L.sack);return!d.some(x=>!x.length)&&countM(d,2)===1};
+  /* --- ajuste al nivel de dificultad objetivo (árbol: muy fácil → muy difícil) --- */
+  const TT=cfg.tier||0,rate=cl=>rateClues(L,cl).tier;
+  const dupOK=(c,cl)=>!clash(c,cl);
+  // regla fija: todo el mundo (personas, mascotas y familia) aparece por su nombre en al menos una pista
+  const named=(cl,si)=>cl.some(c=>(c.type==='self'||c.type==='pair')&&c.subj.includes(si));
+  const covered=cl=>L.slots.every((s,si)=>named(cl,si));
+  if(TT>=2){ // endurecer: quitar pistas sobrantes sin que haga falta tantear y sin dejar a nadie sin pista
+    for(const c of R.shuffle(clues.slice())){const rest=clues.filter(x=>x!==c);if(uniq(rest)&&rate(rest)<5&&(covered(rest)||!covered(clues))&&(!cfg.spatial||c.type!=='space'||clues.filter(x=>x.type==='space').length>2))clues.splice(clues.indexOf(c),1)}
+    if(cfg.spatial)for(let k=0;k<4&&clues.filter(x=>x.type==='space').length<2;k++){const sp=R.shuffle(cands.filter(c=>c.type==='space'&&!clues.includes(c)&&dupOK(c,clues)));const add=sp.find(c=>rate(clues.concat([c]))===TT)||sp[0];if(!add)break;clues.push(add)}
+  }
+  { // facilitar: añadir pistas de ayuda hasta bajar al nivel pedido
+    let g3=0;while(rate(clues)>TT&&g3++<12){const opts=R.shuffle(cands.filter(c=>!clues.includes(c)&&c.type!=='group'&&dupOK(c,clues)));
+      const best=opts.find(c=>gateOK(clues.concat([c]))&&rate(clues.concat([c]))<=TT);if(!best)break;clues.push(best)}
+  }
+  for(let si=0;si<L.slots.length;si++){if(named(clues,si))continue;
+    const opts=R.shuffle(cands.filter(c=>(c.type==='self'||c.type==='pair')&&c.subj.includes(si)&&!clues.includes(c)&&dupOK(c,clues)));
+    const keep=opts.find(c=>gateOK(clues.concat([c]))&&rate(clues.concat([c]))===TT);if(!keep)return null;clues.push(keep)}
+  if(rate(clues)!==TT||!covered(clues)||!gateOK(clues)||(cfg.spatial&&clues.filter(x=>x.type==='space').length<2))return null;
+  /* --- fuentes: personas dormidas (hablan de otros) y notas --- */
+  L.people.forEach(p=>{p.src={kind:'person',person:p,clues:[],label:'Sueño de '+p.name};L.srcs.push(p.src)});
+  const noteObjs=R.shuffle(L.objects.filter(o=>['fridge','table','sofa','nightstand'].includes(o.kind)));
+  const noteLabel={fridge:'Nota en la nevera',table:'Papel en la mesa',sofa:'Carta en el sofá',nightstand:'Nota en la mesilla'};
+  const notes=[];
+  if(cfg.family){tree.src={kind:'note',obj:tree,clues:[],label:'Carta junto al árbol',fam:true};notes.push(tree.src)}
+  const needNotes=Math.max(cfg.notes,(cfg.dogs+cfg.cats>0)?1:0);
+  for(const o of noteObjs.slice(0,needNotes)){const rm=L.rooms[L.cellRoom[o.y][o.x]];o.src={kind:'note',obj:o,clues:[],label:noteLabel[o.kind]+(o.kind==='nightstand'?' ('+rm.name.toLowerCase()+')':'')};notes.push(o.src)}
+  notes.forEach(n=>L.srcs.push(n));
+  const allowed=(src,c)=>src.kind!=='person'||!c.subj.includes(src.person.slot)||c.type==='group'||c.type==='space';
+  const fewest=list=>{const m=Math.min(...list.map(s=>s.clues.length));return R.pick(list.filter(s=>s.clues.length===m))};
+  for(const c of R.shuffle(clues.slice())){
+    let pool=L.srcs.filter(s=>allowed(s,c));
+    const petOrFam=c.subj.some(s=>!isHuman(s));
+    if(petOrFam&&R()<.6){const np=notes.filter(n=>c.subj.includes(L.famSlot)?n.fam:!n.fam);if(np.length)pool=np}
+    if(!pool.length)return null;fewest(pool).clues.push(c);
+  }
+  const allClues=()=>[].concat(...L.srcs.map(x=>x.clues));
+  const extraClue=src=>{
+    const subs=R.shuffle(L.slots.map((s,i)=>i).filter(s=>!(src.kind==='person'&&src.person.slot===s)));
+    if(src.fam&&L.famSlot!=null){subs.splice(subs.indexOf(L.famSlot),1);subs.unshift(L.famSlot)}
+    for(const s of subs){for(const t of R.shuffle((L.slots[s].kind==='p'?PET_TAGS:HUMAN_TAGS).slice())){const pos=has(s,t);if(!pos&&!cfg.neg)continue;
+      const c={type:'self',subj:[s],tag:t,pos,about:s,extra:true};if(!weak(c))continue;
+      const ac=allClues();if(!dupOK(c,ac)||!gateOK(ac.concat([c])))continue;if(rate(ac.concat([c]))!==TT)continue;return c}}
+    return null};
+  for(const src of L.srcs){
+    if(src.clues.length)continue;
+    const donor=L.srcs.find(o=>o.clues.length>=2&&allowed(src,o.clues[o.clues.length-1]));
+    if(donor){src.clues.push(donor.clues.pop());continue}
+    const c=extraClue(src);if(!c)return null;src.clues.push(c);
+  }
+  {let g2=0;while(g2++<40){const big=L.srcs.find(s=>s.clues.length>2);if(!big)break;const c=big.clues[big.clues.length-1];const t=L.srcs.filter(s=>s!==big&&s.clues.length<2&&allowed(s,c));if(!t.length)break;fewest(t).clues.push(big.clues.pop())}}
+  const all=allClues();
+  if(!uniq(all))return null;
+  // dificultad: cuántos huecos NO se resuelven sin cruzar pistas (regla de "uno por fila y columna")
+  {if(!covered(all)||!gateOK(all))return null;const fr=rateClues(L,all);if(fr.tier!==TT)return null;L.rating=fr;}
+  {let d=initDom();for(const c of all)d=applyClue(d,c,L.sack);const open=d.filter(x=>x.length>1).length;if(open<cfg.minCross)return null;L.crossNeeded=open}
+  // textos
+  const sn=s=>L.slots[s].name;
+  for(const c of all){const ph=TAGS[c.tag];
+    if(c.type==='space'){c.subjLabel='quien duerme '+c.where;c.text=c.pos?`Todos los que duermen ${c.where} quieren algo ${ph[0]}.`:`Nadie que duerma ${c.where} quiere nada ${ph[1]}.`;continue}
+    c.subjLabel=c.type==='group'?(c.group==='peques'?'los peques':'los mayores'):c.type==='pair'?c.subj.map(sn).join(' y '):c.type==='room'?'quien duerme en '+c.room.inName:(c.about===L.famSlot?'la familia':sn(c.about));
+    if(c.type==='group'){const G=c.group==='peques'?'Los peques':'Los mayores';c.text=c.pos?`${G} quieren algo ${ph[0]}.`:`${G} no quieren nada ${ph[1]}.`}
+    else if(c.type==='pair'){const[a,b]=c.subj.map(sn);c.text=c.pos?`${a} y ${b} quieren algo ${ph[0]}.`:`Ni ${a} ni ${b} quieren nada ${ph[1]}.`}
+    else if(c.type==='room'){c.text=c.pos?`Quien duerme en ${c.room.inName} quiere algo ${ph[0]}.`:`Quien duerme en ${c.room.inName} no quiere nada ${ph[1]}.`}
+    else{c.text=c.pos?`${sn(c.about)} quiere algo ${ph[0]}.`:`${sn(c.about)} no quiere nada ${ph[1]}.`}}
+  /* --- tablas que crujen --- */
+  L.creaky=new Set();
+  const free=[];for(let y=0;y<L.rows;y++)for(let x=0;x<L.cols;x++)if(!L.blocked[y][x]&&!reserved.has(x+','+y)&&Math.abs(x-L.start.x)+Math.abs(y-L.start.y)>2)free.push([x,y]);
+  R.shuffle(free).slice(0,cfg.creaky).forEach(([x,y])=>L.creaky.add(x+','+y));
+  // gatos: posición inicial
+  for(const p of L.pets){const a=accessCells(L,p.basket).filter(([x,y])=>L.cellRoom[y][x]===L.cellRoom[p.basket.y][p.basket.x]);p.home=a.length?a[0]:accessCells(L,p.basket)[0]}
+  // ronda del gato: un tramo recto de su habitación que recorre de ida y vuelta
+  for(const p of L.pets.filter(p=>p.species==='cat')){
+    const ri=L.cellRoom[p.basket.y][p.basket.x],r=L.rooms[ri],runs=[];
+    const freeC=(x,y)=>x>=r.x&&y>=r.y&&x<r.x+r.w&&y<r.y+r.h&&!L.blocked[y][x];
+    for(const[dx,dy]of[[1,0],[0,1]])for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++){
+      if(!freeC(x,y)||freeC(x-dx,y-dy))continue;const run=[];let cx=x,cy=y;while(freeC(cx,cy)){run.push([cx,cy]);cx+=dx;cy+=dy}if(run.length>=3)runs.push(run)}
+    if(!runs.length)return null;
+    const best=Math.max(...runs.map(r=>r.length));p.patrol=R.pick(runs.filter(r=>r.length>=Math.min(best,4)));
+  }
+  /* --- amanecer: estimación de ruta --- */
+  if(cfg.dawn){
+    const targets=L.slots.map(s=>s.obj).concat(notes.map(n=>n.obj));if(L.pets.length&&!targets.includes(L.cookieObj))targets.push(L.cookieObj);
+    let cur=[L.start.x,L.start.y],total=0;const left=targets.slice();
+    while(left.length){const{dist}=bfs(L,cur[0],cur[1]);let best=null,bd=1e9,bc=null;
+      for(const o of left)for(const[x,y]of accessCells(L,o))if(dist[y][x]>=0&&dist[y][x]<bd){bd=dist[y][x];best=o;bc=[x,y]}
+      if(!best)return null;total+=bd;cur=bc;left.splice(left.indexOf(best),1)}
+    total+=bfs(L,cur[0],cur[1]).dist[L.start.y][L.start.x];
+    L.dawnLimit=Math.round(total*1.7)+12;
+  }
+  L.windows=[];for(let x=0;x<L.cols;x++)if(R()<.35&&x!==cx)L.windows.push(x);
+  L.R2=R.int(1e9);
+  return L;
+}
+
+/* ---------- 6. Pixel art ---------- */
+const PAL={k:'#1a1c2c',w:'#f4f4f4',W:'#c2c3c7',r:'#c42430',R:'#ef4b4b',f:'#f6c6a8',p:'#e88a8a',b:'#5d3a1a',B:'#8f5631',y:'#ffcd75',Y:'#f2a33c',g:'#38b764',G:'#1e6f50',u:'#41a6f6',U:'#3b5dc9',P:'#7b3f8f',o:'#ef7d57',e:'#94b0c2',E:'#566c86',c:'#73eff7',t:'#e0b07a',m:'#b55088'};
+const sprCache={};
+function spr(rows,map,key){
+  if(key&&sprCache[key])return sprCache[key];
+  const w=Math.max(...rows.map(r=>r.length)),h=rows.length,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  rows.forEach((r,y)=>{for(let x=0;x<r.length;x++){const ch=r[x];if(ch==='.')continue;const col=(map&&map[ch])||PAL[ch];if(!col)continue;g.fillStyle=col;g.fillRect(x,y,1,1)}});
+  if(key)sprCache[key]=c;return c;
+}
+const SANTA=[
+"......rrrrr.....",
+".....rrrrrrr.ww.",
+"....rrrrrrrrrww.",
+"...wwwwwwwwwww..",
+"...wwwwwwwwwww..",
+"....fkffffkff...",
+"....ffffRRfff...",
+"...wwfffffffww..",
+"..wwwwwwwwwwwwBB",
+".rrrwwwwwwwwrrBB",
+".rrrrwwwwwwrrrBB",
+".ffrkkkYYkkkrrBB",
+"..rrrrrrrrrrrrB.",
+"..rrrrrrrrrrrr..",
+"...kkk....kkk...",
+"..kkkk....kkkk.."];
+const SANTA2=SANTA.slice(0,14).concat(["...kkk.....kk...","..kkkk.....kkk.."]);
+const SANTA3=SANTA.slice(0,14).concat(["....kk....kkk...","...kkk....kkkk.."]);
+const HEADS={
+ short:["..hhhhhh..",".hhhhhhhh.","hhffffffhh",".fkkffkkf.",".pffffffp.","..ffffff..","...ffff..."],
+ long:["..hhhhhh..",".hhhhhhhh.","hhffffffhh","hfkkffkkfh","hpffffffph","hhffffffhh","hh.ffff.hh"],
+ curly:[".h.hhhh.h.","hhhhhhhhhh","hhffffffhh","hfkkffkkfh",".pffffffp.","..ffffff..","...ffff..."],
+ bun:["...hhhh...","..hhhhhh..",".hhhhhhhh.","hhffffffhh",".fkkffkkf.",".pffffffp.","..ffffff.."],
+ cap:["....rrrr.w","..rrrrrrr.","wwwwwwwwww",".fkkffkkf.",".pffffffp.","..ffffff..","...ffff..."]
+};
+const DOG=["...bb.....bb..","..bBBb...bBBb.",".bBBBBBBBBBBB.","bBkBBBBBBBBBBb","bBBBBwBBBBBBBb",".bBBBBBBBBBBb.","..bbbbbbbbbb.."];
+const DOGUP=["..bb....bb....",".bBBb..bBBb...",".bBkBBBBkBb...",".bBBBkkBBBb...","..bBBBBBBBBBb.",".bBBBBBBBBBBb.","..bbbbbbbbbb.."];
+const CATS=[".e.e..........",".eeee...eeee..","eekeeeeeeeeee.","eeeeeeeeeeeeEe",".eeeeeeeeeeEe.","..EEEEEEEEEE.."];
+const CATW=[".e.e........",".eee.......e",".kek......e.",".eeeeeeeeee.","..eeeeeeeee.","..e.e...e.e."];
+const CATW2=[".e.e........",".eee.......e",".kek......e.",".eeeeeeeeee.","..eeeeeeeee.","...e.e.e.e.."];
+const ICONS={
+balon:["...kkkkkk...","..kwwwwwwk..",".kwwkkwwwwk.","kwwkkkkwwwwk","kwwwkkwwkkwk","kwwwwwwkkkwk","kwkkwwwwkwwk","kwkkkwwwwwwk",".kwkwwwkkwk.","..kwwwkkkk..","...kkkkkk..."],
+cometa:[".....kk.....","....kRRk....","...kRRyyk...","..kRRRyyyk..",".kRRRRyyyyk.","..kyyyRRRk..","...kyyRRk...","....kyRk....",".....kk.....","......k.....",".......Rk...","......k..y.."],
+patinete:["..........kk",".........kEk","........kEk.",".......kEk..","......kEk...",".....kEk....","....kEk.....","kkkkkEkkkkk.","kuuuuuuuuuuk",".kkkkkkkkkk.",".kEk....kEk.","..k......k.."],
+tambor:["............","..k......k..","...k....k...","..wwwwwwww..",".wwwwwwwwww.",".kwwwwwwwwk.",".rRrRrRrRrr.",".RrYrRYrRYr.",".rRrRrRrRrr.",".RrYrRYrRYr.",".kkkkkkkkkk."],
+guitarra:[".........kk.","........kbk.",".......kbk..","......kbk...","..BBBkbk....",".BBBBBk.....","BBBkkBBB....","BBkbbkBB....","BBBkkBBB....",".BBBBBB.....","..BBBB......"],
+cuentos:["............",".kkkkkkkkkk.",".kUUUUUUUwk.",".kUyyyyUUwk.",".kUyUUyUUwk.",".kUyyyyUUwk.",".kUUUUUUUwk.",".kUUUyUUUwk.",".kUUUUUUUwk.",".kkkkkkkkkk."],
+recetas:["............",".kkkkkkkkkk.",".kGGGGGGGwk.",".kGGwGGGGwk.",".kGwwwGGGwk.",".kGGwGGGGwk.",".kGGwGGGGwk.",".kGGwGGGGwk.",".kGGGGGGGwk.",".kkkkkkkkkk."],
+telescopio:["..........y.",".........y.y",".......kk...",".....kkUUk..","...kkUUUUk..",".kkUUUUUk...","kUUUUUkk....",".kkkk.k.....",".....kEk....","....kE.Ek...","...kE...Ek..","..kE.....Ek."],
+microscopio:["....kk......","....kEk.....",".....kEk....","......kEk...","....kkkkkk..","......kEk...","..kkk..kEk..","..kEEkkkEk..","...kkk..k...",".kkkkkkkkk..",".kEEEEEEEk.."],
+puzle:["............","....kkk.....","...kRRRk....",".kkkRRRkkk..",".kRRRRRRRRk.",".kRRRRRRRRkk",".kRRRRRRRRRk",".kRRRRRRRRkk",".kRRRRRRRRk.",".kkkkRRkkkk.","....kRRk....",".....kk....."],
+bloques:["............","....kkkk....","....kyyk....","....kyyk....",".kkkkkkkkkk.",".kuuukkgggk.",".kuuukkgggk.",".kuuukkgggk.",".kkkkkkkkkk."],
+ajedrez:["kkkkkkkkkkkk","kwwkkwwkkwwk","kwwkkwwkkwwk","kkkwwkkwwkkk","kkkwwkkwwkkk","kwwkkwwkkwwk","kwwkkwwkkwwk","kkkwwkkwwkkk","kkkwwkkwwkkk","kkkkkkkkkkkk"],
+pinturas:["............","...kkkkkk...","..kttttttk..",".kRttuuttyk.",".kttttttttk.",".kgtttkkttk.",".kttttkktmk.",".kttttttttk.","..kttttttk..","...kkkkkk..."],
+lana:["k.........k.",".k.......k..","..kmmmmmmk..",".kmmwmmmwmk.","kmmmmwmmmmmk","kmwmmmmwmmmk","kmmmwmmmmwmk",".kmmmmmwmmk.","..kmmmmmmk..","...kkkkkk..."],
+bufanda:["............",".kkkkkkkkkk.",".kRwRwRwRwk.",".kkkkkkRwkk.","......kwRk..","......kRwk..","......kwRk..","......kRwk..","......kkkk..","......k.k..."],
+zapatillas:["............","..kkkk.kkkk.",".kmmmmkmmmmk",".kmwwmkmwwmk",".kmmmmkmmmmk",".kmmmmkmmmmk",".kmmmk.kmmmk","..kkk...kkk."],
+delantal:["...kkkkkk...","...k....k...","..kkkkkkkk..","..kwwwwwwk..",".kwwRwwRwwk.",".kwwwwwwwwk.",".kwRwwRwwwk.",".kwwwwwwwwk.",".kwwwRRwwwk.","..kkkkkkkk.."],
+maceta:["....RR......","...RyyR.....","....RR..kk..",".....g.kgk..","..kk.gkgk...","..kgkgg.....","...kgg......",".kkkkkkkk...",".kooooook...","..koooook...","..kooook....","...kkkk....."],
+regadera:["............",".......k....","..kkkkkEk.cc",".kEEEEEkEkc.","kEEEEEEEkEk.","kEcccccEEk..","kEEEEEEEk...","kEEEEEEk....",".kkkkkk....."],
+auriculares:["...kkkkkk...","..kEEEEEEk..",".kEk....kEk.",".kk......kk.","kRRk....kRRk","kRRk....kRRk","kRRk....kRRk",".kk......kk."],
+tableta:[".kkkkkkkkkk.",".kEEEEEEEEk.",".kEccccucEk.",".kEcuuccccEk",".kEccccccEk.",".kEcccuccEk.",".kEccccccEk.",".kEEEEEEEEk.",".kEEEkkEEEk.",".kkkkkkkkkk."],
+bombones:["............","..kk....kk..",".kRRk..kRRk.","kRRRRkkRRRRk","kRRwRRRRRRRk","kRRRRRRRRRRk",".kRRRRRRRRk.","..kRRRRRRk..","...kRRRRk...","....kRRk....",".....kk....."],
+peluche:[".kk......kk.","kBBk....kBBk","kBBBkkkkBBBk",".kBBBBBBBBk.",".kBkBBBBkBk.",".kBBBttBBBk.","..kBBkkBBk..",".kBBBBBBBBk.","kBBkBBBBkBBk","kBBkBBBBkBBk",".kkBBBBBBkk.","...kk..kk..."],
+robot:[".....k......",".....R......","..kkkkkkk...","..kEEEEEk...","..kEcEcEk...","..kEEEEEk...","..kkkkkkk...",".kEEEEEEEk..",".kEERRREEk..",".kEEEEEEEk..",".kkkkkkkkk..","..kk...kk..."],
+tren:["..kk........","..kk........",".kRRk.kkkkk.",".kRRkkRRRRk.",".kRRRRRRRRk.","kRRRRRRRRRk.","kRRyRRRRyRk.","kkkkkkkkkkk.",".kEk.kEk.kEk",".kk..kk..kk."],
+dron:["kkk......kkk",".k........k.",".kkkkkkkkkk.","....kEEk....","...kEccEk...","...kEEEEk...",".kkkkkkkkkk.",".k........k.","kkk......kkk"],
+comba:["..k......k..",".kRk....kRk.",".kRk....kRk.",".kRk....kRk.","..k......k..","..y......y..","..y......y..","...y....y...","....yyyy...."],
+videoconsola:["............","..kkkkkkkk..",".kEEEEEEEEk.","kEEkEEEEyEEk","kEkkkEEyEuEk","kEEkEEEEgEEk","kEEEEkkEEEEk",".kEEk..kEEk.","..kk....kk.."],
+juegomesa:["............",".kkkkkkkkkk.",".kgggggUUUk.",".kgggggUUUk.",".kRRRyyyyyk.",".kRRRyyyyyk.",".kkkkkkkkkk.","......kkkkk.","......kwkwk.","......kkwkk.","......kkkkk."],
+karaoke:[".....kkk....","....kEEEk...","....kEwEk...","....kEEEk...",".....kkk....","......kk....","......kk....","......kk....","......kk....",".....kkkk..."],
+trineo:["............","....kkkkkkk.","...kRRRRRRk.","..kRRyRRRRk.",".kkkkkkkkkk.","..k.....k...","kkkkkkkkkkkk",".k........k."],
+hueso:["............",".kk......kk.","kwwk....kwwk","kwwwkkkkwwwk",".kwwwwwwwwk.","kwwwkkkkwwwk","kwwk....kwwk",".kk......kk."],
+pelotam:["....kkkk....","..kkRRRRkk..",".kRRwRRRRRk.",".kRwRRRRRRk.","kRRRRRRRRRRk","kRRRRRRRRRRk",".kRRRRRRRRk.","..kkRRRRkk..","....kkkk...."],
+raton:["............","..........k.","..kk.....k..",".kEEk...k...","kEkEEEEEk...","kEEEEEEEEk..",".kEEEEEEEk..","..kkkkkkk..."],
+cama:["............","..kkkkkkkk..",".kuuuuuuuuk.","kuuwwwwwwuuk","kuwwwwwwwwuk","kuuwwwwwwuuk",".kuuuuuuuuk.","..kkkkkkkk.."],
+chuches:["....kkkk....","...kYkkYk...","..kyyyyyyk..",".kyyRRRRyyk.",".kyRwwwwRyk.",".kyRwwwwRyk.",".kyyRRRRyyk.",".kyyyyyyyyk.","..kkkkkkkk.."],
+bici:["............","..........k.",".kk.....kkk.","..kRRRRRk...","...kR..Rk...",".kkk.kk.kkk.","k...kk.k...k","k.k.k..k.k.k","k...k..k...k",".kkk....kkk."],
+coche:["............","...kkkkk....","..kRcccRk...",".kRRRRRRRk..","kRRRRRRRRRk.","kRRRRRRRRRk.",".kkkRRRkkk..",".kEk...kEk..","..k.....k..."],
+teclado:["............","kkkkkkkkkkkk","kEEEEEEEEEEk","kEcEEEEEuEEk","kkkkkkkkkkkk","kwkwwkwkwwkk","kwkwwkwkwwkk","kwwwwwwwwwwk","kkkkkkkkkkkk"],
+comic:[".kkkkkkkkkk.",".kyyyyyyyyk.",".kyRRyyuuyk.",".kyRRyyuuyk.",".kyyyyyyyyk.",".kygggyRRyk.",".kygggyRRyk.",".kyyyyyyyyk.",".kkkkkkkkkk."],
+moldes:["............","....kkkk....","...kwwwwk...","..kwRwwRwk..","..kkkkkkkk..","..kYkYkYkk..","...kYkYkk...","...kkkkkk..."],
+kit:["....kkk.....","....kek.....","....kek.....","...kegek....","..keggggk...",".kegggggek..",".kgggggggk..",".kkkkkkkkk.."],
+rubik:["kkkkkkkkkk..","kRRkuukyyk..","kRRkuukyyk..","kkkkkkkkkk..","kggkwwkRRk..","kggkwwkRRk..","kkkkkkkkkk..","kuukyykggk..","kuukyykggk..","kkkkkkkkkk.."],
+plastilina:["............","..kkk..kkk..",".kRRRkkuuuk.",".kRRRkkuuuk.","..kkkkkkkk..","..kgggkyyk..",".kgggkkyyyk.","..kkk..kkk.."],
+guantes:["............",".k.k.....k..","kRkRk..kkRk.","kRRRk.kRRRk.","kRRRkkRRRRk.","kRRRkkRRRk..","kwwwk.kwwwk.",".kkk...kkk.."],
+gorro:[".....ww.....","....kkkk....","...kRRRRk...","..kRRRRRRk..","..kRRRRRRk..",".kwwwwwwwwk.",".kwwwwwwwwk.","..kkkkkkkk.."],
+disfraz:["............",".kkkkkkkkkk.","kPPPPPPPPPPk","kPkkPPPPkkPk","kPkkPPPPkkPk",".kPPPkkPPPk.","..kkk..kkk.."],
+semillas:["..kkkkkkk...","..kwwwwwk...","..kwgggwk...","..kwgkgwk...","..kwwgwwk...","..kwwgwwk...","..kBBBBBk...","..kkkkkkk..."],
+camara:["............","..kkk.......","kkkkkkkkkkk.","kEEEEkkkEEk.","kEEEkcckEEk.","kEEkcuuckEk.","kEEEkcckEEk.","kEEEEkkkEEk.","kkkkkkkkkkk."],
+turron:["............","............",".kkkkkkkkkk.","kttttttttttk","ktBtBttBtBtk","kttttttttttk","kBBBBBBBBBBk",".kkkkkkkkkk."],
+linterna:["............","........kk..",".......kyyk.","kkkkkkkkyyyk","kEEEEEEkyyyk","kEEEEEEkyyyk","kkkkkkkkyyyk",".......kyyk.","........kk.."],
+proyector:[".....y......","....yyy.....","..yyyyyyy...","...yyyyy....","...yy.yy....","............","...kkkkk....","..kUUUUUk...","..kUUUUUk...","..kkkkkkk..."],
+rascador:["..kkkkkk....","..kttttk....","..kkkkkk....","....kk......","....kk......","....kk......","....kk......","..kkkkkk....","..kRRRRk....","..kkkkkk...."],
+cuerda:["............","kk......kk..","kRk....kRk..",".kRkkkkRk...","..kRwRwk....",".kRkkkkRk...","kRk....kRk..","kk......kk.."]
+};
+const iconURL={};
+function giftIcon(g){
+  if(iconURL[g.id])return iconURL[g.id];
+  const s=spr(ICONS[g.id]||ICONS.bombones,null,'ic_'+g.id);
+  const c=document.createElement('canvas');c.width=14;c.height=14;const x=c.getContext('2d');
+  x.drawImage(s,Math.floor((14-s.width)/2),Math.floor((14-s.height)/2));
+  return iconURL[g.id]=c.toDataURL();
+}
+const hash=(a,b,c=0)=>{let h=(a*374761393+b*668265263+c*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return(h^(h>>>16))>>>0};
+
+function drawStatic(L){
+  const c=document.createElement('canvas');c.width=L.W;c.height=L.H;const g=c.getContext('2d');
+  g.fillStyle='#0d0b1e';g.fillRect(0,0,L.W,L.H);
+  for(let y=0;y<L.rows;y++)for(let x=0;x<L.cols;x++){
+    const r=L.rooms[L.cellRoom[y][x]],px=OX+x*T,py=OY+y*T;
+    if(r.type==='cocina'){for(let j=0;j<2;j++)for(let i=0;i<2;i++){g.fillStyle=(i+j)%2?'#9aa3b8':'#d8dce6';g.fillRect(px+i*8,py+j*8,8,8)}}
+    else if(r.type==='bano'){g.fillStyle='#8fd3e8';g.fillRect(px,py,T,T);g.fillStyle='#5fb0cc';g.fillRect(px,py+7,T,1);g.fillRect(px+7,py,1,T);g.fillRect(px,py+15,T,1);g.fillRect(px+15,py,1,T)}
+    else{const base=r.type==='salon'?['#a8673e','#7a4526','#c07a48']:['#8b5a3c','#64402a','#a06a48'];
+      g.fillStyle=base[0];g.fillRect(px,py,T,T);
+      for(let i=0;i<4;i++){g.fillStyle=base[1];g.fillRect(px,py+i*4+3,T,1);g.fillStyle=base[2];g.fillRect(px,py+i*4,T,1);g.fillStyle=base[1];g.fillRect(px+(hash(x,y,i)%14)+1,py+i*4,1,3)}}
+  }
+  // alfombras
+  for(const r of L.rooms){
+    let col=null,x0=OX+r.x*T+6,y0=OY+r.y*T+6,w=r.w*T-12,h=r.h*T-12;
+    if(r.type==='dorm'){col=r.color;y0+=T;h-=T}else if(r.type==='salon'){col='#9a2a3a';x0+=6;y0+=T;w-=12;h-=T+6}
+    if(!col||w<10||h<10)continue;
+    g.fillStyle='#1a1c2c';g.fillRect(x0-1,y0-1,w+2,h+2);g.fillStyle=col;g.fillRect(x0,y0,w,h);
+    g.fillStyle=r.type==='salon'?'#ffcd75':'rgba(255,255,255,.35)';
+    g.fillRect(x0+2,y0+2,w-4,1);g.fillRect(x0+2,y0+h-3,w-4,1);g.fillRect(x0+2,y0+2,1,h-4);g.fillRect(x0+w-3,y0+2,1,h-4);
+  }
+  // tablas que crujen (visibles: grietas)
+  for(const k of L.creaky){const[x,y]=k.split(',').map(Number),px=OX+x*T,py=OY+y*T;
+    g.fillStyle='rgba(30,15,10,.55)';g.fillRect(px+1,py+4,14,8);g.fillStyle='#1a1c2c';
+    [[3,6],[4,7],[5,7],[6,8],[9,5],[10,6],[11,6],[12,7]].forEach(([a,b])=>g.fillRect(px+a,py+b,1,1));
+    g.fillStyle='#c07a48';g.fillRect(px+2,py+4,12,1)}
+  // paredes interiores
+  const wallV=(x,y)=>{const X=OX+x*T,Y=OY+y*T;g.fillStyle='#1a1c2c';g.fillRect(X-2,Y-2,4,T+4);g.fillStyle='#4b3c6b';g.fillRect(X-1,Y-1,2,T+2)};
+  const wallH=(x,y)=>{const X=OX+x*T,Y=OY+y*T;g.fillStyle='#1a1c2c';g.fillRect(X-2,Y-4,T+4,7);g.fillStyle='#7d6aa6';g.fillRect(X-1,Y-3,T+2,2);g.fillStyle='#4b3c6b';g.fillRect(X-1,Y-1,T+2,3)};
+  const jambV=(x,y)=>{const X=OX+x*T,Y=OY+y*T;g.fillStyle='#c89a5a';g.fillRect(X-1,Y+2,2,T-4);g.fillStyle='#1a1c2c';g.fillRect(X-2,Y-1,4,3);g.fillRect(X-2,Y+T-2,4,3)};
+  const jambH=(x,y)=>{const X=OX+x*T,Y=OY+y*T;g.fillStyle='#c89a5a';g.fillRect(X+2,Y-1,T-4,2);g.fillStyle='#1a1c2c';g.fillRect(X-1,Y-4,3,7);g.fillRect(X+T-2,Y-4,3,7)};
+  for(let y=0;y<L.rows;y++)for(let x=0;x<L.cols;x++){
+    if(x+1<L.cols&&L.cellRoom[y][x]!==L.cellRoom[y][x+1]){if(L.doors.has(ek(x,y,x+1,y)))jambV(x+1,y);else wallV(x+1,y)}}
+  for(let y=0;y<L.rows;y++)for(let x=0;x<L.cols;x++){
+    if(y+1<L.rows&&L.cellRoom[y][x]!==L.cellRoom[y+1][x]){if(L.doors.has(ek(x,y,x,y+1)))jambH(x,y+1);else wallH(x,y+1)}}
+  // pared exterior
+  const iw=L.cols*T,ih=L.rows*T;
+  g.fillStyle='#1a1c2c';g.fillRect(OX-6,OY-12,iw+12,12);g.fillRect(OX-6,OY+ih,iw+12,6);g.fillRect(OX-6,OY,6,ih);g.fillRect(OX+iw,OY,6,ih);
+  for(let y=0;y<2;y++)for(let x=0;x<(iw+12)/8;x++){g.fillStyle=(x+y)%2?'#5d4a7a':'#4b3c6b';g.fillRect(OX-5+x*8+(y?4:0),OY-11+y*5,7,4)}
+  g.fillStyle='#7d6aa6';g.fillRect(OX-5,OY-2,iw+10,2);
+  g.fillStyle='#4b3c6b';g.fillRect(OX-5,OY,4,ih);g.fillRect(OX+iw+1,OY,4,ih);g.fillRect(OX-5,OY+ih+1,iw+10,4);
+  for(const x of L.windows){const px=OX+x*T+3;g.fillStyle='#1a1c2c';g.fillRect(px-1,OY-11,12,9);g.fillStyle='#2b3f7a';g.fillRect(px,OY-10,10,7);g.fillStyle='#9ad0ff';g.fillRect(px+1,OY-9,3,2);g.fillStyle='#f4f4f4';g.fillRect(px+6,OY-5,3,1);g.fillStyle='#1a1c2c';g.fillRect(px+4,OY-10,1,7)}
+  return c;
+}
+
+function drawBed(g,px,py,p,identified){
+  const j=p.bed&&p.bed.join,x0=j==='R'?px:px+1,w0=j?15:14,x1=j==='R'?px:px+2,w1=j?14:12;
+  g.fillStyle='#1a1c2c';g.fillRect(x0,py,w0,16);
+  g.fillStyle='#6b3a1a';g.fillRect(x1,py+1,w1,3);g.fillStyle='#8f5631';g.fillRect(x1,py+1,w1,1);
+  g.fillStyle='#f4f4f4';g.fillRect(px+3,py+4,10,5);
+  const bl=p.blanket;
+  if(identified){
+    g.drawImage(spr(HEADS[p.style],{h:p.hair,f:p.skin},'h_'+p.style+p.hair+p.skin),px+3,py+2);
+    g.fillStyle=bl;g.fillRect(px+2,py+9,12,6);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(px+2,py+9,12,1);
+  }else{
+    g.fillStyle=bl;g.fillRect(px+2,py+5,12,10);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(px+4,py+5,8,1);g.fillStyle='rgba(255,255,255,.3)';g.fillRect(px+5,py+7,6,2);
+  }
+  g.fillStyle='rgba(0,0,0,.25)';g.fillRect(px+2,py+14,12,1);
+}
+function drawObj(g,o,t,S){
+  const px=OX+o.x*T,py=OY+o.y*T;
+  switch(o.kind){
+  case 'chimney':{
+    g.fillStyle='#1a1c2c';g.fillRect(px,py-4,16,19);
+    for(let j=0;j<5;j++)for(let i=0;i<3;i++){g.fillStyle=(i+j)%2?'#9a3b2e':'#b5493a';g.fillRect(px+1+i*5+(j%2?2:0),py-3+j*3,4,2)}
+    g.fillStyle='#5a2a20';g.fillRect(px,py-4,16,3);
+    g.fillStyle='#120a0a';g.fillRect(px+4,py+5,8,8);
+    const f=Math.floor(t/120)%3;g.fillStyle='#f2a33c';g.fillRect(px+5,py+9-f%2,6,4);g.fillStyle='#ffcd75';g.fillRect(px+6+f%2,py+10,3,3);g.fillStyle='#ef4b4b';g.fillRect(px+5,py+12,6,1);
+    g.fillStyle='#c42430';g.fillRect(px+2,py-1,3,4);g.fillRect(px+11,py-1,3,4);g.fillStyle='#f4f4f4';g.fillRect(px+2,py-1,3,1);g.fillRect(px+11,py-1,3,1);
+    break}
+  case 'tree':{
+    g.fillStyle='#6b3a1a';g.fillRect(px+7,py+12,3,3);
+    const rows=[[8,1],[7,3],[6,5],[7,3],[5,7],[4,9],[6,5],[4,9],[3,11],[2,13]];
+    rows.forEach(([x,w],i)=>{g.fillStyle='#1a1c2c';g.fillRect(px+x-1,py-6+i*2,w+2,2);g.fillStyle=i%3===0?'#38b764':'#1e6f50';g.fillRect(px+x,py-6+i*2,w,2)});
+    g.fillStyle='#ffcd75';g.fillRect(px+7,py-9,3,3);g.fillRect(px+8,py-10,1,5);g.fillRect(px+6,py-8,5,1);
+    const cols=['#ef4b4b','#ffcd75','#41a6f6','#f4f4f4'];const ph=Math.floor(t/400);
+    [[6,-1],[10,1],[5,5],[11,6],[8,3],[4,9],[12,10],[8,8]].forEach(([a,b],i)=>{g.fillStyle=cols[(i+ph)%4];g.fillRect(px+a,py+b,1,1)});
+    if(false){g.fillStyle='#1a1c2c';g.fillRect(px-1,py+11,8,5);g.fillStyle='#f4f4f4';g.fillRect(px,py+12,6,3);g.fillStyle='#a0643a';g.fillRect(px+1,py+11,2,2);g.fillRect(px+3,py+12,2,2);
+      if(Math.floor(t/300)%2){g.fillStyle='#ffcd75';g.fillRect(px+2,py+8,1,2);g.fillRect(px+1,py+9,3,1)}}
+    break}
+  case 'sofa':g.fillStyle='#1a1c2c';g.fillRect(px,py+3,16,12);g.fillStyle='#2b4099';g.fillRect(px+1,py+4,14,4);g.fillStyle='#3b5dc9';g.fillRect(px+1,py+8,14,6);g.fillStyle='#2b4099';g.fillRect(px+1,py+8,2,6);g.fillRect(px+13,py+8,2,6);g.fillStyle='#41a6f6';g.fillRect(px+4,py+9,8,1);break;
+  case 'fridge':g.fillStyle='#1a1c2c';g.fillRect(px+1,py-3,14,18);g.fillStyle='#dfe6ee';g.fillRect(px+2,py-2,12,16);g.fillStyle='#94b0c2';g.fillRect(px+2,py+3,12,1);g.fillRect(px+11,py,1,2);g.fillRect(px+11,py+5,1,4);g.fillStyle='#ef4b4b';g.fillRect(px+4,py+7,2,2);g.fillStyle='#38b764';g.fillRect(px+7,py+9,2,2);break;
+  case 'stove':g.fillStyle='#1a1c2c';g.fillRect(px+1,py,14,15);g.fillStyle='#566c86';g.fillRect(px+2,py+1,12,13);g.fillStyle='#1a1c2c';g.fillRect(px+3,py+2,4,4);g.fillRect(px+9,py+2,4,4);g.fillRect(px+3,py+8,4,4);g.fillRect(px+9,py+8,4,4);g.fillStyle='#94b0c2';g.fillRect(px+2,py+13,12,1);break;
+  case 'table':g.fillStyle='#1a1c2c';g.fillRect(px+1,py+2,14,12);g.fillStyle='#a0643a';g.fillRect(px+2,py+3,12,10);g.fillStyle='#c07a48';g.fillRect(px+2,py+3,12,1);g.fillStyle='#f4f4f4';g.fillRect(px+4,py+6,5,4);g.fillStyle='#a0643a';g.fillRect(px+5,py+7,1,1);g.fillRect(px+7,py+8,1,1);g.fillStyle='#f4f4f4';g.fillRect(px+10,py+5,2,4);g.fillStyle='#c2c3c7';g.fillRect(px+10,py+5,2,1);break;
+  case 'bath':g.fillStyle='#1a1c2c';g.fillRect(px+1,py+1,14,14);g.fillStyle='#f4f4f4';g.fillRect(px+2,py+2,12,12);g.fillStyle='#73c7f0';g.fillRect(px+4,py+4,8,8);g.fillStyle='#c2c3c7';g.fillRect(px+7,py+2,2,2);break;
+  case 'toilet':g.fillStyle='#1a1c2c';g.fillRect(px+4,py+1,8,14);g.fillStyle='#f4f4f4';g.fillRect(px+5,py+2,6,4);g.fillRect(px+5,py+7,6,7);g.fillStyle='#94b0c2';g.fillRect(px+6,py+9,4,4);break;
+  case 'nightstand':{g.fillStyle='#1a1c2c';g.fillRect(px+3,py+3,10,11);g.fillStyle='#8f5631';g.fillRect(px+4,py+4,8,9);g.fillStyle='#6b3a1a';g.fillRect(px+4,py+9,8,1);g.fillStyle='#ffcd75';g.fillRect(px+6,py+1,4,4);g.fillStyle='#f2a33c';g.fillRect(px+7,py+5,2,1);break}
+  case 'bed':drawBed(g,px,py,o.person,S.ident.has(o.person.slot));break;
+  case 'basket':{
+    g.fillStyle='#1a1c2c';g.fillRect(px+1,py+5,14,10);g.fillStyle='#8f5631';g.fillRect(px+2,py+6,12,8);g.fillStyle='#c42430';g.fillRect(px+3,py+7,10,5);
+    const pet=o.pet;
+    if(pet.species==='dog'){const awake=S.petState[pet.slot].awake>0;g.drawImage(spr(awake?DOGUP:DOG,{B:pet.col[0],b:pet.col[1]},'d'+awake+pet.col[0]),px+1,py+5-(awake?2:0))}
+    else if(S.petState[pet.slot].x===o.x&&S.petState[pet.slot].y===o.y){g.drawImage(spr(CATS,{e:pet.col[0],E:pet.col[1]},'cs'+pet.col[0]),px+1,py+6)}
+    break}
+  }
+  if(o.src&&!S.read.has(o.src)&&o.kind!=='bed'){const b=Math.floor(t/300)%2;g.fillStyle='#1a1c2c';g.fillRect(px+9,py-4-b,6,7);g.fillStyle='#f4f4f4';g.fillRect(px+10,py-3-b,4,5);g.fillStyle='#566c86';g.fillRect(px+11,py-2-b,2,1);g.fillRect(px+11,py-b,2,1)}
+}
+function drawBox(g,x,y,col){g.fillStyle='#1a1c2c';g.fillRect(x-1,y-1,9,9);g.fillStyle=col;g.fillRect(x,y,7,7);g.fillStyle='#ffcd75';g.fillRect(x+3,y,1,7);g.fillRect(x,y+3,7,1);g.fillRect(x+2,y-2,1,2);g.fillRect(x+4,y-2,1,2)}
+function bubble(g,x,y,ch,col){g.fillStyle='#1a1c2c';g.fillRect(x-1,y-1,9,10);g.fillStyle=col||'#f4f4f4';g.fillRect(x,y,7,8);g.fillRect(x+2,y+8,2,2);
+  g.fillStyle='#1a1c2c';
+  if(ch==='?'){[[2,1],[3,1],[4,1],[5,2],[4,3],[3,4],[3,6]].forEach(([a,b])=>g.fillRect(x+a,y+b,1,1))}
+  else{[[3,1],[3,2],[3,3],[3,4],[3,6]].forEach(([a,b])=>g.fillRect(x+a,y+b,1,1))}}
+function drawZ(g,x,y,a){g.globalAlpha=a;g.fillStyle='#f4f4f4';g.fillRect(x,y,3,1);g.fillRect(x+1,y+1,1,1);g.fillRect(x,y+2,3,1);g.globalAlpha=1}
+
+/* ---------- 7. Estado y lógica ---------- */
+const GAME_VERSION='0.1'; // cambia este número en cada versión publicada
+let save={max:1,stars:{},mute:false};
+const SAVE_KEY='queridoPapaNoel.v1';
+try{localStorage.removeItem('pistasNochebuena.v1')}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
+
+let L=null,S=null,staticCv=null,lvIndex=0,screen='title';
+const cv=$('cv'),cx=cv.getContext('2d');
+const dark=document.createElement('canvas'),dx=dark.getContext('2d');
+
+function startLevel(i,cfg){
+  lvIndex=i;cfg=cfg||LEVELS[i];
+  L=generateLevel(cfg,cfg.random?(Math.random()*1e9|0):SEEDS[i]);
+  staticCv=drawStatic(L);
+  cv.width=L.W;cv.height=L.H;dark.width=L.W;dark.height=L.H;
+  S={x:L.start.x,y:L.start.y,fx:L.start.x,fy:L.start.y,tx:L.start.x,ty:L.start.y,t:1,path:[],face:1,walkF:0,
+     target:null,noise:0,steps:0,placed:L.slots.map(()=>-1),ident:new Set(),read:new Set(),log:[],marks:{},wrong:new Set(),
+     petState:{},zs:[],over:false,cookies:0,cookieTaken:false,checks:0,shake:0,panelFor:null};
+  for(const p of L.pets)S.petState[p.slot]={awake:0,cool:0,friend:false,heart:0,startle:0,i:0,dir:1,t:0,pause:0,turned:false,
+    face:p.patrol?[Math.sign(p.patrol[1][0]-p.patrol[0][0]),Math.sign(p.patrol[1][1]-p.patrol[0][1])]:[1,0],
+    x:p.species==='cat'?p.patrol[0][0]:p.basket.x,y:p.species==='cat'?p.patrol[0][1]:p.basket.y,known:false};
+  $('hLevel').textContent=cfg.random?'CASA SORPRESA':'CASA '+(i+1);
+  $('hName').textContent=cfg.name;
+  $('dawnBar').classList.toggle('hidden',!cfg.dawn);
+  updateBars();show('game');fit();defaultPanel();
+  modal(`<span class="tag">NOVEDAD: ${esc(cfg.news.toUpperCase())}</span> <span class="tag diff d${cfg.tier||0}">DIFICULTAD: ${TIERS[cfg.tier||0].toUpperCase()}</span><h3>CASA ${i+1}<br>${esc(cfg.name)}</h3><p>${esc(cfg.intro)}</p><div class="mb"><button class="btn" data-a="close">ENTRAR POR LA CHIMENEA</button></div>`);
+  snap();
+}
+function fit(){
+  if(!L)return;const st=$('stage');const w=st.clientWidth-12,h=st.clientHeight-12;if(w<=0||h<=0)return;
+  const sc=Math.min(w/L.W,h/L.H);
+  cv.style.width=Math.floor(L.W*sc)+'px';cv.style.height=Math.floor(L.H*sc)+'px';
+}
+addEventListener('resize',fit);
+try{new ResizeObserver(()=>fit()).observe($('stage'))}catch(e){}
+
+function objAt(x,y){return L.blocked[y]&&L.blocked[y][x]}
+function cellFromEvent(e){const r=cv.getBoundingClientRect();const px=(e.clientX-r.left)/r.width*L.W,py=(e.clientY-r.top)/r.height*L.H;return[Math.floor((px-OX)/T),Math.floor((py-OY)/T)]}
+cv.addEventListener('pointerdown',e=>{
+  AU.init();if(!S||S.over||!$('modal').classList.contains('hidden'))return;
+  let[x,y]=cellFromEvent(e);
+  if(x<0||y<0||x>=L.cols||y>=L.rows){
+    // permitir tocar el árbol o chimenea por su parte superior
+    const[x2,y2]=[x,y+1];if(y===-1&&objAt(x2,0))[x,y]=[x2,0];else return}
+  // tocar la parte alta de un objeto alto (árbol/nevera/chimenea) en la casilla de arriba
+  let o=objAt(x,y);
+  if(!o&&y+1<L.rows){const b=objAt(x,y+1);if(b&&['tree','fridge','chimney'].includes(b.kind)){const sy=e.clientY,r=cv.getBoundingClientRect();const py=(sy-r.top)/r.height*L.H-OY-y*T;if(py>10)o=b}}
+  // gato
+  for(const p of L.pets)if(p.species==='cat'){const ps=S.petState[p.slot];if(ps.x===x&&ps.y===y&&!o&&!ps.friend){chaseCat(p);return}}
+  if(o){goInteract(o);return}
+  const here=curCell();const path=findPath(here[0],here[1],(cx2,cy2)=>cx2===x&&cy2===y);
+  if(path){S.target=null;setPath(path);defaultPanel()}else{toast('Por ahí no se puede pasar');AU.sfx('no')}
+});
+function curCell(){return S.t<1?[S.tx,S.ty]:[S.x,S.y]}
+function findPath(sx,sy,goal,avoid){
+  if(goal(sx,sy))return[];
+  const prev={},seen=new Set([sx+','+sy]),q=[[sx,sy]];
+  while(q.length){const[x,y]=q.shift();
+    for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(!passable(L,x,y,nx,ny)||L.blocked[ny][nx]||seen.has(k)||(avoid&&avoid(nx,ny)))continue;
+      seen.add(k);prev[k]=[x,y];if(goal(nx,ny)){const p=[];let c=[nx,ny];while(c[0]!==sx||c[1]!==sy){p.unshift(c);c=prev[c[0]+','+c[1]]}return p}q.push([nx,ny])}}
+  return null;
+}
+function setPath(p){S.path=p}
+function goInteract(o){
+  const acc=accessCells(L,o).map(c=>c.join(','));const here=curCell();
+  if(S.t>=1&&acc.includes(here.join(','))){S.path=[];interact(o);return}
+  const goal=(x,y)=>acc.includes(x+','+y);
+  // en los niveles bajos, Papá Noel rodea solo a las mascotas al ir a por las galletas; en los altos, el camino lo eliges tú
+  const p=(o===L.cookieObj&&!S.cookieTaken&&(L.cfg.tier||0)<=2&&findPath(here[0],here[1],goal,unsafe))||findPath(here[0],here[1],goal);
+  if(!p){toast('No llego hasta ahí');return}
+  S.target=o;setPath(p);defaultPanel();
+}
+function nextToCat(p){const ps=S.petState[p.slot];return(x,y)=>Math.abs(x-ps.x)+Math.abs(y-ps.y)===1&&passable(L,x,y,ps.x,ps.y)}
+function chaseCat(p){const here=curCell();S.target={kind:'cat',pet:p};
+  if(S.t>=1&&nextToCat(p)(here[0],here[1])){S.path=[];befriend(p);return}
+  const path=findPath(here[0],here[1],nextToCat(p));if(!path){S.target=null;toast('No llego hasta el gato');return}setPath(path);defaultPanel()}
+function befriend(p){const ps=S.petState[p.slot];S.target=null;if(ps.friend)return true;
+  if(S.cookies<=0){const w=S.cookieTaken?'Ya no te quedan galletas':'Las galletas están '+L.cookieLabel;
+    if(p.species==='dog'){if(ps.awake<=0){ps.awake=4;addNoise(15,'¡Guau! '+p.name+' quiere una galleta. '+w);AU.sfx('bark')}}
+    else if(ps.startle<=0){ps.startle=2600;addNoise(12,'¡Miau! '+p.name+' quiere una galleta. '+w);AU.sfx('meow')}return false}
+  S.cookies--;ps.friend=true;ps.awake=0;ps.heart=1800;AU.sfx('friend');renderSack();
+  toast(p.name+(p.species==='dog'?' se come la galleta y ya sois amigos':' se come la galleta y se deja acariciar'));return true}
+function catView(p){ // casillas que vigila el gato: su casilla, hasta 3 por delante y las dos diagonales de enfrente
+  const ps=S.petState[p.slot],[fx,fy]=ps.face,room=L.cellRoom[ps.y][ps.x],out=new Set([ps.x+','+ps.y]);
+  const ok=(ax,ay,bx,by)=>bx>=0&&by>=0&&bx<L.cols&&by<L.rows&&passable(L,ax,ay,bx,by)&&!L.blocked[by][bx]&&L.cellRoom[by][bx]===room;
+  let cx=ps.x,cy=ps.y;
+  for(let d=1;d<=3;d++){const nx=cx+fx,ny=cy+fy;if(!ok(cx,cy,nx,ny))break;out.add(nx+','+ny);
+    if(d===1)for(const[sx,sy]of[[fy,fx],[-fy,-fx]])if(ok(nx,ny,nx+sx,ny+sy))out.add((nx+sx)+','+(ny+sy));
+    cx=nx;cy=ny}
+  return out}
+function inZone(p,x,y){if(p.species==='cat')return catView(p).has(x+','+y);
+  return Math.max(Math.abs(x-p.basket.x),Math.abs(y-p.basket.y))<=1&&L.cellRoom[y][x]===L.cellRoom[p.basket.y][p.basket.x]}
+function santaCell(){return S.t<.5?[S.fx,S.fy]:[S.tx,S.ty]}
+function updateCats(dt){
+  for(const p of L.pets){if(p.species!=='cat')continue;const ps=S.petState[p.slot],P=p.patrol;
+    if(ps.startle>0)ps.startle-=dt;
+    if(ps.friend){ps.t+=dt;if(ps.t>1200){ps.t=0;const[sx,sy]=santaCell();const opts=DIRS.map(([dx,dy])=>[ps.x+dx,ps.y+dy]).filter(([nx,ny])=>passable(L,ps.x,ps.y,nx,ny)&&!L.blocked[ny][nx]&&L.cellRoom[ny][nx]===L.cellRoom[p.basket.y][p.basket.x]&&!(nx===sx&&ny===sy));if(opts.length){const[nx,ny]=opts[Math.floor(Math.random()*opts.length)];ps.face=[Math.sign(nx-ps.x),Math.sign(ny-ps.y)];ps.x=nx;ps.y=ny}}continue}
+    if(ps.pause>0){ps.pause-=dt;if(!ps.turned&&ps.pause<800){ps.face=[-ps.face[0],-ps.face[1]];ps.turned=true}continue}
+    ps.t+=dt;if(ps.t<650)continue;ps.t=0;
+    const ni=ps.i+ps.dir;
+    if(ni<0||ni>=P.length){ps.dir*=-1;ps.pause=1700;ps.turned=false;continue} // al final de la ronda mira un rato y se da la vuelta
+    const[sx,sy]=santaCell();if(P[ni][0]===sx&&P[ni][1]===sy)continue;
+    ps.i=ni;ps.face=[Math.sign(P[ni][0]-ps.x),Math.sign(P[ni][1]-ps.y)];ps.x=P[ni][0];ps.y=P[ni][1];
+  }
+  checkCats();
+}
+function checkCats(){
+  if(S.over)return;const[sx,sy]=santaCell(),k=sx+','+sy;
+  for(const p of L.pets){if(p.species!=='cat')continue;const ps=S.petState[p.slot];if(ps.friend||ps.startle>0)continue;
+    const going=S.target&&S.target.kind==='cat'&&S.target.pet===p&&S.cookies>0;
+    if(!going&&catView(p).has(k)){ps.startle=2600;addNoise(12,'¡Miau! '+p.name+' te ha visto');AU.sfx('meow')}}
+}
+function unsafe(x,y){return L.pets.some(p=>!S.petState[p.slot].friend&&inZone(p,x,y))}
+function stepDone(){
+  S.steps++;const k=S.x+','+S.y;
+  if(L.creaky.has(k)){addNoise(8,'¡Crrric! Una tabla suelta');AU.sfx('creak')}
+  // perros
+  for(const p of L.pets){const ps=S.petState[p.slot];
+    if(p.species==='dog'){const near=inZone(p,S.x,S.y);
+      const going=S.target&&S.target.pet===p&&S.cookies>0;
+      if(near&&ps.awake<=0&&!going&&!ps.friend){ps.awake=4;S.zs=S.zs.filter(z=>z.o!==p.basket);addNoise(15,'¡Guau! '+p.name+' se ha despertado');AU.sfx('bark')}
+      else if(!near&&ps.awake>0)ps.awake--;
+    }}
+  if(S.target&&S.target.kind==='cat'&&!S.over){const p=S.target.pet;if(nextToCat(p)(S.x,S.y)){S.path=[];befriend(p)}else{const np=findPath(S.x,S.y,nextToCat(p));if(np)S.path=np}}
+  if(L.cfg.dawn){updateBars();if(S.steps>=L.dawnLimit&&!S.over)lose('dawn')}
+  AU.sfx('step');
+}
+function addNoise(n,msg){
+  S.noise=Math.min(100,S.noise+n);S.shake=8;updateBars();if(msg)toast(msg+'  (+'+n+'% ruido)');
+  if(S.noise>=100&&!S.over)setTimeout(()=>lose('noise'),500);
+}
+function updateBars(){
+  const f=$('noiseFill');f.style.width=S.noise+'%';f.style.background=S.noise<40?'#38b764':S.noise<70?'#f2a33c':'#c42430';
+  if(L.cfg.dawn)$('dawnFill').style.width=Math.min(100,S.steps/L.dawnLimit*100)+'%';
+}
+let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* --- interacción --- */
+function reveal(src){if(!src||S.read.has(src))return;S.read.add(src);for(const c of src.clues)S.log.push({label:src.label,about:c.subjLabel,text:c.text,c});
+  if(src.clues.length){$('bBook').classList.remove('ping');void $('bBook').offsetWidth;$('bBook').classList.add('ping')}}
+function interact(o){
+  S.target=null;
+  if(o.kind==='bed'){const p=o.person;if(!S.ident.has(p.slot)){S.ident.add(p.slot);AU.sfx('ident')}reveal(p.src);slotPanel(p.slot);
+    if(!save.tipDream&&p.src.clues.length){save.tipDream=true;persist();const c=p.src.clues[0];
+      modal(`<span class="tag">IMPORTANTE</span><h3>${esc(p.name.toUpperCase())} SUEÑA CON LOS DEMÁS</h3><p>Lo que murmura cada persona en sueños <b>nunca habla de su propio regalo</b>: habla de lo que quiere otra persona de la casa.</p><p>Por ejemplo, ${esc(p.name)} sueña que "${esc(c.text)}" Es una pista sobre <b>${esc(c.subjLabel)}</b>, no sobre ${esc(p.name)}.</p><p>El regalo de ${esc(p.name)} lo averiguarás por lo que sueñen los demás.</p><div class="mb"><button class="btn" data-a="close">ENTENDIDO</button></div>`)}
+    return}
+  if(o.kind==='basket'){const p=o.pet;S.petState[p.slot].known=true;if(p.species==='dog')befriend(p);if(!S.ident.has(p.slot)){S.ident.add(p.slot);AU.sfx('ident')}slotPanel(p.slot);return}
+  if(o===L.cookieObj&&L.pets.length&&!S.cookieTaken){S.cookieTaken=true;S.cookies=L.pets.length;AU.sfx('pick');
+    toast(S.cookies===1?'Coges una galleta del plato para la mascota':'Coges '+S.cookies+' galletas del plato para las mascotas');renderSack()}
+  if(o.kind==='tree'){if(o.src){if(!S.read.has(o.src))AU.sfx('note');reveal(o.src)}if(L.famSlot!=null){S.ident.add(L.famSlot);slotPanel(L.famSlot)}else panel('Árbol de Navidad',(L.pets.length&&L.cookieObj.kind==='tree')?(S.cookies>0?'Llevas '+S.cookies+(S.cookies===1?' galleta':' galletas')+' para calmar a las mascotas.':'Ya no quedan galletas en el plato.'):'Qué bonito ha quedado este año. Aquí no hace falta dejar nada.',[]);return}
+  if(o.kind==='chimney'){chimneyPanel();return}
+  if(o.src){if(!S.read.has(o.src))AU.sfx('note');reveal(o.src);panel(o.src.label,o.src.clues.map(clueHTML).join(''),[]);return}
+  const fl={sofa:'Un sofá muy cómodo. Mejor no sentarse: Papá Noel tiene prisa.',fridge:'La nevera. Huele a turrón.',stove:'La cocina está apagada.',table:'Leche y galletas para Papá Noel. ¡Qué detalle!',bath:'La bañera.',toilet:'El baño.',nightstand:'Una mesilla con una lamparita.'};
+  panel('',fl[o.kind]||'',[]);
+}
+function slotDesc(si){const s=L.slots[si];
+  if(s.kind==='f')return'Regalo familiar · bajo el árbol';
+  if(s.kind==='p')return s.pet.name+' · '+(s.pet.species==='dog'?'perro':'gato');
+  return s.person.name+' · '+s.person.role+' · '+s.person.room.name}
+const iconCache={};
+function subjIcon(c){if(c.subj.length!==1||c.type==='room'||c.type==='space')return'';const s=L.slots[c.subj[0]];let k,cv0;
+  if(s.person){const p=s.person;k='h'+p.style+p.hair+p.skin;cv0=()=>spr(HEADS[p.style],{h:p.hair,f:p.skin},'h_'+p.style+p.hair+p.skin)}
+  else if(s.pet){const p=s.pet;k='p'+p.species+p.col[0];cv0=()=>p.species==='dog'?spr(DOG,{B:p.col[0],b:p.col[1]},'dfalse'+p.col[0]):spr(CATS,{e:p.col[0],E:p.col[1]},'cs'+p.col[0])}
+  else return'';
+  if(!iconCache[k]){const im=cv0(),c2=document.createElement('canvas');c2.width=14;c2.height=14;c2.getContext('2d').drawImage(im,Math.floor((14-im.width)/2),Math.floor((14-im.height)/2));iconCache[k]=c2.toDataURL()}
+  return iconCache[k]}
+function clueHTML(c){const ic=subjIcon(c);return`<div class="dream"><div class="about">${ic?`<img class="gi" src="${ic}" alt="">`:''}<span>PISTA SOBRE ${esc(c.subjLabel.toUpperCase())}</span></div><q>"${esc(c.text)}"</q></div>`}
+function slotPanel(si){
+  S.panelFor=si;const s=L.slots[si];let txt='';
+  if(s.person){const src=s.person.src,n=esc(s.person.name);txt=src.clues.length?`<div class="sleep">${n} duerme aquí y está soñando con los regalos de <b>otras personas</b>:</div>`+src.clues.map(clueHTML).join(''):`<div class="sleep">${n} duerme profundamente.</div>`}
+  else if(s.kind==='p'){const fr=S.petState[si].friend;txt=s.pet.species==='dog'?(fr?s.pet.name+' es tu amigo: ya no ladrará cuando pases cerca.':s.pet.name+' sigue sin calmarse: necesitas una galleta. '+(S.cookieTaken?'':'Están '+L.cookieLabel+'.'))
+    :s.pet.name+' tiene aquí su cesta.'+(fr?' Ya sois amigos.':S.cookies>0?' Tienes galleta: toca al gato para alcanzarlo y dársela.':' Coge antes una galleta ('+L.cookieLabel+') y luego toca al gato para dársela.')}
+  else{const src=L.objects.find(o=>o.kind==='tree').src;txt=(src&&src.clues.length?'<div class="sleep">Carta junto al árbol:</div>'+src.clues.map(clueHTML).join(''):'')+'<div class="sleep">Aquí va el regalo para toda la familia.</div>'}
+  const acts=[];
+  if(S.placed[si]>=0){const g=L.sack[S.placed[si]];txt+=`<div style="margin-top:6px">Le has dejado: <b>${esc(g.name)}</b></div>`;acts.push({html:`<img class="gi" src="${giftIcon(g)}" alt="">Devolver al saco`,cls:'gbtn',fn:()=>{S.placed[si]=-1;S.wrong.delete(si);AU.sfx('pick');slotPanel(si);renderSack()}})}
+  else{const inSack=L.sack.map((g,i)=>i).filter(i=>!S.placed.includes(i));
+    if(!inSack.length)txt+='<div>El saco está vacío.</div>';else txt+=`<div class="ask">¿QUÉ REGALO DEJAS A ${esc(s.kind==='f'?'LA FAMILIA':s.name.toUpperCase())}?</div>`;
+    inSack.forEach(i=>{const g=L.sack[i];acts.push({html:`<img class="gi" src="${giftIcon(g)}" alt="">${esc(g.name)}`,cls:'gbtn',fn:()=>{S.placed[si]=i;S.wrong.delete(si);AU.sfx('place');slotPanel(si);renderSack()}})})}
+  panel(slotDesc(si),txt,acts,inSack(si));
+}
+function inSack(){return true}
+function chimneyPanel(){
+  S.panelFor='ch';
+  const filled=S.placed.every(v=>v>=0);
+  if(!filled){panel('Chimenea','Aún falta alguien por recibir su regalo. Recorre la casa y vuelve cuando hayas terminado.',[]);return}
+  panel('Chimenea','¿Has terminado el reparto? Al salir se comprueba si cada regalo está en su sitio. Si fallas, alguien se removerá en la cama y hará ruido.',[{html:'COMPROBAR Y SALIR',cls:'btn',fn:check}]);
+}
+function check(){
+  const wrong=L.slots.map((s,i)=>i).filter(i=>S.placed[i]!==L.sol[i]);
+  if(!wrong.length){win();return}
+  S.checks++;AU.sfx('fail');
+  if(L.cfg.reveal){S.wrong=new Set(wrong)}
+  const n=wrong.length;
+  const msg=n===1?'Hay 1 regalo equivocado.':'Hay '+n+' regalos equivocados.';
+  panel('Chimenea',msg+(L.cfg.reveal?' Mira quién tiene un signo de exclamación encima.':' Esta vez no sabes cuáles: revisa tus pistas.'),[]);
+  addNoise(25,'Alguien se remueve en la cama...');
+}
+function panel(title,html,acts,keepSack){
+  $('pTitle').textContent=title;$('pText').innerHTML=html;
+  const pa=$('pActions');pa.innerHTML='';
+  (acts||[]).forEach(a=>{const b=document.createElement('button');b.className=a.cls||'gbtn';b.innerHTML=a.html;b.addEventListener('click',()=>{AU.init();a.fn()});pa.appendChild(b)});
+  renderSack();$('panel').scrollTop=0;
+}
+function defaultPanel(){
+  S.panelFor=null;
+  const tip=(L.pets.length&&!S.cookieTaken)?'Hay mascotas en casa: coge primero las galletas, que están '+L.cookieLabel+', para poder calmarlas.':S.steps===0?'Toca el suelo para caminar. Toca una cama para acercarte a quien duerme y descubrir quién es.':'Toca una cama, una cesta o una nota para acercarte. Vuelve a la chimenea cuando todos tengan regalo.';
+  panel(S.log.length?'':'Nochebuena, '+new Date().getFullYear(),tip,[]);
+}
+function renderSack(){
+  const sk=$('sack');const items=L.sack.map((g,i)=>i).filter(i=>!S.placed.includes(i));
+  sk.innerHTML='<span class="lbl">Saco ('+items.length+')'+(L.pets.length?' · Galletas: '+S.cookies:'')+':</span>'+items.map(i=>`<button data-g="${i}" aria-label="${esc(L.sack[i].name)}"><img class="gi" src="${giftIcon(L.sack[i])}" alt=""></button>`).join('');
+}
+$('sack').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b)toast(L.sack[+b.dataset.g].name)});
+
+/* --- victoria / derrota --- */
+function explainSolution(){
+  const all=[].concat(...L.srcs.map(s=>s.clues)),n=L.slots.length;
+  let d=L.slots.map(s=>L.sack.map((g,i)=>i).filter(i=>!!L.sack[i].pet===(s.kind==='p')));
+  for(const c of all)d=applyClue(d,c,L.sack);
+  const base=d.map(x=>x.slice()),asg=new Array(n).fill(-1),owner={},steps=[];
+  const nm=si=>L.slots[si].kind==='f'?'La familia':L.slots[si].name,gn=g=>{const t=L.sack[g].name;return t[0].toLowerCase()+t.slice(1)};
+  const join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
+  const cl=si=>join(all.filter(c=>c.subj.includes(si)).map(c=>'"'+c.text.replace(/\.$/,'')+'"'));
+  const groups=[L.slots.map((s,i)=>s.kind!=='p'?i:-1).filter(i=>i>=0),L.slots.map((s,i)=>s.kind==='p'?i:-1).filter(i=>i>=0)];
+  for(let it=0;it<50&&asg.some(a=>a<0);it++){
+    let found=[];for(let si=0;si<n;si++)if(asg[si]<0&&d[si].length===1)found.push([si,d[si][0],'s']);
+    if(!found.length)for(const gr of groups){const un=gr.filter(si=>asg[si]<0);const U=new Set();un.forEach(si=>d[si].forEach(g=>U.add(g)));if(!un.length||U.size!==un.length)continue;
+      for(const g of U){const h=un.filter(si=>d[si].includes(g));if(h.length===1)found.push([h[0],g,'u'])}}
+    if(!found.length)break;
+    for(const[si,g,k]of found){if(asg[si]>=0)continue;
+      if(k==='u')steps.push(`${gn(g)} solo podía ser para ${nm(si)}: a nadie más le encaja.`);
+      else{const rem=base[si].filter(x=>x!==g);
+        steps.push(rem.length?`${nm(si)}: con ${cl(si)}, le quedaban ${join(base[si].map(gn))}. Como ${join(rem.map(x=>gn(x)+' ya es de '+nm(owner[x])))}, le toca ${gn(g)}.`
+          :`${nm(si)}: con ${cl(si)}, solo le encaja ${gn(g)}.`)}
+      asg[si]=g;owner[g]=si;for(let t=0;t<n;t++)if(t!==si)d[t]=d[t].filter(x=>x!==g)}
+  }
+  const left=L.sack.map((g,i)=>i).filter(i=>!asg.includes(i));
+  if(left.length)steps.push(`Sobra${left.length>1?'n':''} ${join(left.map(gn))}, que ${left.length>1?'son':'es'} para otras casas.`);
+  return steps;
+}
+let lastResult='';
+function showResult(html){lastResult=html;modal(html)}
+function showExplain(){modal(`<h3>ASÍ SE RESOLVÍA</h3><ol class="expl">${explainSolution().map(t=>'<li>'+esc(t)+'</li>').join('')}</ol><div class="mb"><button class="btn" data-a="back">VOLVER</button></div>`)}
+function win(){
+  S.over=true;AU.sfx('win');
+  const stars=S.noise<20?3:S.noise<50?2:1;const n=lvIndex+1;
+  if(!L.cfg.random){save.stars[n]=Math.max(save.stars[n]||0,stars);save.max=Math.max(save.max,Math.min(LEVELS.length,n+1));persist()}
+  const st=[1,2,3].map(i=>i<=stars?'★':'<span class="off">★</span>').join('');
+  const last=n>=LEVELS.length;
+  showResult(`<h3>${last?'¡NOCHEBUENA COMPLETADA!':'¡CASA REPARTIDA!'}</h3><div class="stars">${st}</div>
+    <p>Ruido: ${S.noise}% · Pasos: ${S.steps}${S.checks?' · Intentos fallidos: '+S.checks:''}</p>
+    ${last?'<p>Papá Noel ha repartido todos los regalos sin equivocarse. ¡Feliz Navidad!</p>':'<p>Todo el mundo tendrá su regalo por la mañana.</p>'}
+    <div class="mb">${last?'':'<button class="btn" data-a="next">SIGUIENTE CASA</button>'}${S.checks?'<button class="btn gold" data-a="explain">CÓMO SE RESOLVÍA</button>':''}<button class="btn dark" data-a="retry">REPETIR CASA</button><button class="btn dark" data-a="levels">NIVELES</button></div>`);
+}
+function lose(why){
+  if(S.over)return;S.over=true;AU.sfx('lose');
+  const t=why==='dawn'?['¡HA SALIDO EL SOL!','Se ha hecho de día antes de terminar el reparto.']:['¡LA FAMILIA SE HA DESPERTADO!','Demasiado ruido. Toca volver a intentarlo con más sigilo.'];
+  showResult(`<h3>${t[0]}</h3><p>${t[1]}</p><div class="mb"><button class="btn" data-a="retry">REINTENTAR</button><button class="btn gold" data-a="explain">CÓMO SE RESOLVÍA</button><button class="btn dark" data-a="levels">NIVELES</button></div>`);
+}
+
+/* --- interfaz general --- */
+function show(id){screen=id;['title','levels','game'].forEach(s=>$(s).classList.toggle('hidden',s!==id));if(id==='levels')renderLevels();snap()}
+function modal(html){$('mCard').innerHTML=html;$('modal').classList.remove('hidden')}
+$('modal').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;AU.init();const a=b.dataset.a;$('modal').classList.add('hidden');
+  if(a==='next')startLevel(lvIndex+1);else if(a==='retry')startLevel(lvIndex,L.cfg.random?L.cfg:null);else if(a==='levels')show('levels');else if(a==='title')show('title');else if(a==='how')howTo();else if(a==='reset')resetGame();else if(a==='cfg')openSettings();else if(a==='explain')showExplain();else if(a==='back')modal(lastResult)});
+function renderLevels(){
+  $('lvGrid').innerHTML=LEVELS.map((l,i)=>{const lock=i+1>save.max,s=save.stars[i+1]||0;
+    return(i===0||LEVELS[i-1].tier!==l.tier?`<h3 class="lvh">${TIERS[l.tier].toUpperCase()}</h3>`:'')+`<button class="btn lv ${lock?'locked':''}" data-l="${i}" ${lock?'disabled':''}><b>CASA ${i+1}</b><span>${lock?'Bloqueada':esc(l.name)}</span><i>${'★'.repeat(s)}${'☆'.repeat(3-s)}</i></button>`}).join('');
+}
+$('lvGrid').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b&&!b.disabled){AU.init();startLevel(+b.dataset.l)}});
+$('bPlay').addEventListener('click',()=>{AU.init();startLevel(Math.min(save.max,LEVELS.length)-1)});
+$('bLevels').addEventListener('click',()=>{AU.init();show('levels')});
+$('bBackT').addEventListener('click',()=>show('title'));
+function askReset(){modal(`<h3>REINICIAR JUEGO</h3><p>Se borrarán todas las casas desbloqueadas y las estrellas conseguidas, y volverás a empezar por la casa 1. Esto no se puede deshacer.</p><div class="mb"><button class="btn" data-a="reset">SÍ, BORRAR TODO</button><button class="btn dark" data-a="cfg">CANCELAR</button></div>`)}
+function resetGame(){save={max:1,stars:{},mute:save.mute};persist();renderLevels();show('title');modal(`<h3>JUEGO REINICIADO</h3><p>Todo listo para empezar de nuevo por la casa 1.</p><div class="mb"><button class="btn" data-a="close">VALE</button></div>`)}
+
+function howTo(){modal(`<h3>CÓMO SE JUEGA</h3>
+  <p>Papá Noel entra por la chimenea con el saco lleno. Su misión: dejar cada regalo a quien le corresponde.</p>
+  <p>Toca el suelo para caminar. Toca una cama para acercarte: sabrás quién duerme ahí y oirás lo que murmura en sueños sobre lo que quieren los demás. Esas frases son las pistas, y ninguna basta por sí sola. Las notas de la casa también tienen pistas.</p>
+  <p>Junta las pistas en la libreta, descarta y deduce. Cada regalo encaja con una sola persona, mascota o con toda la familia, y en el saco hay regalos de más que son para otras casas.</p>
+  <p>Deja los regalos y vuelve a la chimenea para comprobar. Si fallas, haces ruido. Si el ruido llega al máximo, la familia se despierta.</p>
+  <div class="mb"><button class="btn" data-a="close">ENTENDIDO</button></div>`)}
+$('bHow').addEventListener('click',()=>{AU.init();howTo()});
+$('bMenu').addEventListener('click',()=>modal(`<h3>PAUSA</h3><div class="mb"><button class="btn" data-a="close">SEGUIR</button><button class="btn dark" data-a="retry">REINICIAR CASA</button><button class="btn dark" data-a="how">CÓMO SE JUEGA</button><button class="btn dark" data-a="levels">NIVELES</button><button class="btn dark" data-a="title">INICIO</button></div>`));
+/* --- configuración: cada opción es una entrada de esta lista, para poder añadir más en el futuro --- */
+const SETTINGS=[
+  {id:'sound',label:'Sonido',hint:'Música y efectos',value:()=>save.mute?'NO':'SÍ',act:()=>{save.mute=!save.mute;persist();AU.init();AU.setMute(save.mute)}},
+  {id:'reset',label:'Reiniciar niveles',hint:'Borra las casas desbloqueadas y las estrellas',value:()=>'BORRAR',act:()=>{askReset();return true}}
+];
+function openSettings(){AU.init();modal(`<h3>CONFIGURACIÓN</h3>${SETTINGS.map(o=>`<div class="opt"><span>${esc(o.label)}<small>${esc(o.hint)}</small></span><button class="btn dark" data-set="${o.id}">${esc(o.value())}</button></div>`).join('')}<div class="mb"><button class="btn" data-a="close">LISTO</button></div>`)}
+function soundLabel(){}
+$('mCard').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;e.stopPropagation();const o=SETTINGS.find(x=>x.id===b.dataset.set);if(!o)return;if(!o.act())openSettings()});
+['bCfgT','bCfgL','bCfg'].forEach(id=>$(id).addEventListener('click',openSettings));
+
+/* --- libreta con tabla de deducción --- */
+$('bBook').addEventListener('click',()=>{$('bBook').classList.remove('ping');renderBook();$('book').classList.remove('hidden')});
+$('bBookClose').addEventListener('click',()=>$('book').classList.add('hidden'));
+function renderBook(){
+  const rows=L.slots.map((s,i)=>i).filter(i=>S.ident.has(i));
+  const clues=S.log.length?S.log.map(c=>`<div class="clue"><small>${esc(c.label)} · sobre ${esc(c.about)}</small>${esc(c.text)}</div>`).join(''):'<p class="fam">Todavía no tienes pistas. Acércate a quien duerme.</p>';
+  let grid='<p class="fam">Cuando identifiques a alguien, aparecerá aquí.</p>';
+  if(rows.length){
+    grid=`<div class="grid"><table><tr><th></th>${L.sack.map(g=>`<th><img class="gi" src="${giftIcon(g)}" alt="${esc(g.name)}" title="${esc(g.name)}"></th>`).join('')}</tr>`+
+    rows.map(si=>{const s=L.slots[si];const nm=s.kind==='f'?'Familia':s.name;
+      return`<tr><th class="name">${esc(nm)}</th>${L.sack.map((g,gi)=>{const m=S.marks[si+'_'+gi]||0;return`<td><button class="cell ${m===1?'x':m===2?'o':''}" data-c="${si}_${gi}" aria-label="${esc(nm)} y ${esc(g.name)}">${m===1?'✗':m===2?'✓':''}</button></td>`}).join('')}</tr>`}).join('')+'</table></div><p class="fam">Toca una casilla: ✗ descarta, ✓ confirma.</p>';
+  }
+  const who=rows.map(si=>{const p=S.placed[si];return`<div class="clue"><small>${esc(slotDesc(si))}</small>${p>=0?'Regalo dejado: '+esc(L.sack[p].name):'Sin regalo todavía'}</div>`}).join('');
+  const notesLeft=L.srcs.filter(x=>x.kind==='note'&&!S.read.has(x)).length,bedsLeft=L.people.filter(p=>!S.ident.has(p.slot)).length;
+  const pend=(bedsLeft||notesLeft)?`<div class="clue"><small>Te faltan pistas por recoger</small>${bedsLeft?bedsLeft+(bedsLeft===1?' cama sin visitar':' camas sin visitar'):''}${bedsLeft&&notesLeft?' y ':''}${notesLeft?notesLeft+(notesLeft===1?' nota sin leer (busca la exclamación)':' notas sin leer (busca las exclamaciones)'):''}.</div>`:'<div class="clue"><small>Pistas</small>Ya has recogido todas las pistas de la casa.</div>';
+  $('bookBody').innerHTML=`<h4>PISTAS</h4>${pend}${clues}<h4>TABLA DE DEDUCCIÓN</h4>${grid}<h4>QUIÉN DUERME DÓNDE</h4>${who||'<p class="fam">Nadie identificado aún.</p>'}`;
+}
+$('bookBody').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;S.marks[k]=((S.marks[k]||0)+1)%3;renderBook()});
+
+/* ---------- 8. Bucle de render ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(50,now-last);last=now;
+  if(screen==='game'&&L){if($('modal').classList.contains('hidden')&&$('book').classList.contains('hidden'))update(dt,now);render(now)}
+  if(screen==='title')drawTitle(now);
+  drawSnow(dt);
+  requestAnimationFrame(frame);
+}
+function update(dt,now){
+  if(S.over)return;
+  if(S.t<1){S.t=Math.min(1,S.t+dt/140);S.walkF+=dt;if(S.t>=1){S.x=S.tx;S.y=S.ty;stepDone();if(S.over)return}}
+  if(S.t>=1&&S.path.length){const[nx,ny]=S.path.shift();S.fx=S.x;S.fy=S.y;S.tx=nx;S.ty=ny;S.t=0;if(nx!==S.x)S.face=nx>S.x?1:-1}
+  else if(S.t>=1&&!S.path.length&&S.target){const o=S.target;if(o.kind==='cat'){if(nextToCat(o.pet)(S.x,S.y))befriend(o.pet);else S.target=null}else interact(o)}
+  for(const k in S.petState)if(S.petState[k].heart>0)S.petState[k].heart-=dt;
+  updateCats(dt);
+  if(S.shake>0)S.shake-=dt/30;
+  // zetas
+  if(Math.random()<dt/450){
+    const sleepers=L.objects.filter(o=>o.kind==='bed'||(o.kind==='basket'&&o.pet.species==='dog'&&S.petState[o.pet.slot].awake<=0));
+    if(sleepers.length){const o=sleepers[Math.floor(Math.random()*sleepers.length)];S.zs.push({o,x:OX+o.x*T+11,y:OY+o.y*T+2,a:1})}}
+  S.zs.forEach(z=>{z.y-=dt/90;z.x+=Math.sin(z.y/3)*.15;z.a-=dt/1600});S.zs=S.zs.filter(z=>z.a>0);
+}
+function render(now){
+  const g=cx;g.imageSmoothingEnabled=false;
+  const sh=S.shake>0?Math.round((Math.random()-.5)*2):0;
+  g.save();g.translate(sh,0);
+  g.drawImage(staticCv,0,0);
+  // ruta
+  if(S.path.length){const[lx,ly]=S.path[S.path.length-1];if(Math.floor(now/250)%2){g.fillStyle='rgba(255,205,117,.7)';g.fillRect(OX+lx*T+6,OY+ly*T+6,4,4)}}
+  const sx=OX+(S.fx+(S.tx-S.fx)*S.t)*T,sy=OY+(S.fy+(S.ty-S.fy)*S.t)*T;
+  const items=L.objects.map(o=>({y:o.y,d:()=>drawObj(g,o,now,S)}));
+  items.push({y:(sy-OY)/T+.01,d:()=>{
+    g.fillStyle='rgba(0,0,0,.3)';g.fillRect(sx+3,sy+14,10,2);
+    const moving=S.t<1||S.path.length;const fr=moving?(Math.floor(S.walkF/110)%2?SANTA2:SANTA3):SANTA;
+    const bob=moving&&Math.floor(S.walkF/110)%2?1:0;
+    const im=spr(fr,null,'s'+(fr===SANTA?0:fr===SANTA2?2:3));
+    if(S.face<0){g.save();g.translate(sx+16,0);g.scale(-1,1);g.drawImage(im,0,sy-3-bob);g.restore()}else g.drawImage(im,sx,sy-3-bob)}});
+  for(const p of L.pets)if(p.species==='cat'){const ps=S.petState[p.slot];if(ps.x===p.basket.x&&ps.y===p.basket.y)continue;
+    items.push({y:ps.y+.005,d:()=>{const walking=ps.pause<=0;const fr=walking&&Math.floor(now/250)%2;const im=spr(fr?CATW:CATW2,{e:p.col[0],E:p.col[1],k:'#1a1c2c'},'cw'+p.col[0]+(fr?1:0));
+      const x0=OX+ps.x*T+2,y0=OY+ps.y*T+8;if(ps.face[0]>0){g.save();g.translate(x0+12,0);g.scale(-1,1);g.drawImage(im,0,y0);g.restore()}else g.drawImage(im,x0,y0)}})}
+  items.sort((a,b)=>a.y-b.y).forEach(i=>i.d());
+  // plato de galletas para las mascotas
+  if(L.pets.length&&!S.cookieTaken){const o=L.cookieObj,px=OX+o.x*T+(o.kind==='tree'?0:4),py=OY+o.y*T+(o.kind==='tree'?11:1);
+    g.fillStyle='#1a1c2c';g.fillRect(px-1,py,8,5);g.fillStyle='#f4f4f4';g.fillRect(px,py+1,6,3);g.fillStyle='#a0643a';g.fillRect(px+1,py,2,2);g.fillRect(px+3,py+1,2,2);
+    if(Math.floor(now/300)%2){g.fillStyle='#ffcd75';g.fillRect(px+2,py-3,1,2);g.fillRect(px+1,py-2,3,1)}}
+  // regalos colocados
+  L.slots.forEach((s,i)=>{if(S.placed[i]<0)return;const o=s.obj;const px=OX+o.x*T,py=OY+o.y*T;
+    if(o.kind==='tree')drawBox(g,px+9,py+9,L.sackCol[S.placed[i]]);else drawBox(g,px+9,py+8,L.sackCol[S.placed[i]])});
+  // zetas
+  S.zs.forEach(z=>drawZ(g,Math.round(z.x),Math.round(z.y),Math.max(0,z.a)));
+  // oscuridad nocturna con luces
+  dx.clearRect(0,0,L.W,L.H);dx.globalCompositeOperation='source-over';dx.fillStyle='rgba(10,8,40,.42)';dx.fillRect(0,0,L.W,L.H);
+  dx.globalCompositeOperation='destination-out';
+  const hole=(x,y,r)=>{const gr=dx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.6,'rgba(0,0,0,.7)');gr.addColorStop(1,'rgba(0,0,0,0)');dx.fillStyle=gr;dx.fillRect(x-r,y-r,r*2,r*2)};
+  hole(sx+8,sy+8,46);
+  const tr=L.objects.find(o=>o.kind==='tree');hole(OX+tr.x*T+8,OY+tr.y*T+4,30+Math.sin(now/300)*2);
+  const ch=L.objects.find(o=>o.kind==='chimney');hole(OX+ch.x*T+8,OY+ch.y*T+10,26+Math.sin(now/90)*1.5);
+  L.objects.filter(o=>o.kind==='nightstand').forEach(o=>hole(OX+o.x*T+8,OY+o.y*T+3,16));
+  dx.globalCompositeOperation='source-over';g.drawImage(dark,0,0);
+  // indicadores sobre la oscuridad
+  const b=Math.floor(now/350)%2;
+  for(const p of L.pets){if(p.species!=='cat')continue;const ps=S.petState[p.slot];if(ps.friend)continue;
+    g.fillStyle=ps.startle>0?'rgba(239,75,75,.28)':'rgba(255,205,117,.24)';
+    for(const k of catView(p)){const[x,y]=k.split(',').map(Number);if(x===ps.x&&y===ps.y)continue;g.fillRect(OX+x*T+1,OY+y*T+1,T-2,T-2)}
+    if(ps.startle>0)bubble(g,OX+ps.x*T+4,OY+ps.y*T-4-b,'!','#ef4b4b')}
+  L.slots.forEach((s,i)=>{const o=s.obj;const px=OX+o.x*T,py=OY+o.y*T;
+    if(S.wrong.has(i))bubble(g,px+4,py-12-b,'!','#ef4b4b');
+    else if(!S.ident.has(i)&&s.kind!=='f')bubble(g,px+4,py-11-b,'?')});
+  const heart=(x,y)=>{g.fillStyle='#1a1c2c';g.fillRect(x-1,y-1,9,8);g.fillStyle='#ef4b4b';[[0,0,2],[4,0,2]].forEach(([a,c,w])=>g.fillRect(x+a+1,y+c,w,1));g.fillRect(x,y+1,7,2);g.fillRect(x+1,y+3,5,1);g.fillRect(x+2,y+4,3,1);g.fillRect(x+3,y+5,1,1)};
+  for(const p of L.pets){const ps=S.petState[p.slot];if(ps.heart>0){const px=p.species==='dog'?p.basket.x:ps.x,py=p.species==='dog'?p.basket.y:ps.y;heart(OX+px*T+4,OY+py*T-6-b)}}
+  if(S.placed.every(v=>v>=0)){const px=OX+ch.x*T,py=OY+ch.y*T;bubble(g,px+4,py-16-b,'!','#ffcd75')}
+  g.restore();
+}
+
+/* ---------- 9. Nieve y portada ---------- */
+const snowCv=$('snow'),sg=snowCv.getContext('2d');let flakes=[];
+function sizeSnow(){snowCv.width=Math.ceil(innerWidth/3);snowCv.height=Math.ceil(innerHeight/3);flakes=Array.from({length:Math.floor(snowCv.width*snowCv.height/260)},()=>({x:Math.random()*snowCv.width,y:Math.random()*snowCv.height,v:.2+Math.random()*.5,s:Math.random()<.2?2:1}))}
+sizeSnow();addEventListener('resize',sizeSnow);
+function drawSnow(dt){sg.fillStyle='#0d0b1e';sg.fillRect(0,0,snowCv.width,snowCv.height);sg.fillStyle='rgba(244,244,244,.75)';
+  flakes.forEach(f=>{f.y+=f.v*dt/16;f.x+=Math.sin(f.y/20)*.15;if(f.y>snowCv.height){f.y=-2;f.x=Math.random()*snowCv.width}sg.fillRect(Math.round(f.x),Math.round(f.y),f.s,f.s)})}
+const tc=$('titleCv'),tg=tc.getContext('2d');
+const tStars=Array.from({length:40},(_,i)=>[hash(i,1)%160,hash(i,2)%70,hash(i,3)%3]);
+function drawTitle(now){
+  const g=tg;g.imageSmoothingEnabled=false;
+  [['#0d0b1e',0],['#15123a',30],['#1f1a52',60],['#2a2366',90]].forEach(([c,y])=>{g.fillStyle=c;g.fillRect(0,y,160,30)});
+  tStars.forEach(([x,y,s],i)=>{if((Math.floor(now/500)+i)%7){g.fillStyle=s?'#f4f4f4':'#ffcd75';g.fillRect(x,y,1,1)}});
+  g.fillStyle='#fff3c4';g.beginPath();g.arc(128,24,11,0,7);g.fill();g.fillStyle='#e8dba0';g.fillRect(122,20,3,3);g.fillRect(131,27,2,2);
+  // colinas
+  g.fillStyle='#c8d8f0';for(let x=0;x<160;x++){const h=118+Math.round(Math.sin(x/18)*4+Math.sin(x/7)*1.5);g.fillRect(x,h,1,150-h)}
+  g.fillStyle='#f4f4f4';for(let x=0;x<160;x++){const h=128+Math.round(Math.sin(x/23+2)*3);g.fillRect(x,h,1,150-h)}
+  // casa
+  g.fillStyle='#1a1c2c';g.fillRect(34,74,92,58);g.fillStyle='#9a3b2e';g.fillRect(36,76,88,55);
+  for(let j=0;j<11;j++)for(let i=0;i<11;i++){g.fillStyle=(i+j)%2?'#a8473a':'#8a3428';g.fillRect(37+i*8+(j%2?4:0),77+j*5,7,4)}
+  g.fillStyle='#1a1c2c';g.beginPath();g.moveTo(26,78);g.lineTo(80,40);g.lineTo(134,78);g.fill();
+  g.fillStyle='#5d3a5a';g.beginPath();g.moveTo(30,76);g.lineTo(80,43);g.lineTo(130,76);g.fill();
+  g.fillStyle='#f4f4f4';g.beginPath();g.moveTo(30,76);g.lineTo(80,43);g.lineTo(130,76);g.lineTo(126,76);g.lineTo(80,47);g.lineTo(34,76);g.fill();
+  g.fillRect(28,75,104,3);
+  // chimenea y humo
+  g.fillStyle='#1a1c2c';g.fillRect(99,42,14,24);g.fillStyle='#9a3b2e';g.fillRect(100,43,12,22);g.fillStyle='#f4f4f4';g.fillRect(98,40,16,4);
+  for(let i=0;i<3;i++){const yy=36-((now/60+i*12)%30);g.fillStyle='rgba(220,220,240,'+(0.5-i*.12)+')';g.fillRect(104+Math.round(Math.sin(yy/5)*2),yy,4,3)}
+  // ventanas y puerta
+  const lit=(x,y)=>{g.fillStyle='#1a1c2c';g.fillRect(x-1,y-1,18,16);g.fillStyle='#ffcd75';g.fillRect(x,y,16,14);g.fillStyle='#f2a33c';g.fillRect(x,y+9,16,5);g.fillStyle='#1a1c2c';g.fillRect(x+7,y,2,14);g.fillRect(x,y+6,16,2);g.fillStyle='#f4f4f4';g.fillRect(x-1,y-2,18,2)};
+  lit(46,90);lit(98,90);
+  g.fillStyle='#1a1c2c';g.fillRect(71,104,18,28);g.fillStyle='#38b764';g.fillRect(72,105,16,26);g.fillStyle='#1e6f50';g.fillRect(74,107,12,22);g.fillStyle='#ffcd75';g.fillRect(84,118,2,2);
+  g.fillStyle='#38b764';g.beginPath();g.arc(80,100,5,0,7);g.fill();g.fillStyle='#c42430';g.fillRect(79,94,3,3);
+  // luces del tejado
+  const lc=['#ef4b4b','#ffcd75','#41a6f6','#38b764'];for(let i=0;i<13;i++){const x=32+i*8,y=78;g.fillStyle=lc[(i+Math.floor(now/350))%4];g.fillRect(x,y,2,2)}
+  // Papá Noel en el tejado
+  const fr=Math.floor(now/500)%2?SANTA:SANTA2;g.drawImage(spr(fr,null,fr===SANTA?'s0':'s2'),82,32+(Math.floor(now/500)%2));
+  // nieve cayendo
+  g.fillStyle='#f4f4f4';for(let i=0;i<35;i++){const x=(hash(i,9)%160+now/80*((i%3)+1)*.3)%160,y=(hash(i,7)%150+now/40*((i%3)+1)*.4)%150;g.fillRect(Math.round(x),Math.round(y),1,1)}
+}
+
+/* ---------- 10. Sonido chiptune (Web Audio) ---------- */
+const AU={ctx:null,master:null,music:null,timer:0,next:0,idx:0,
+  init(){
+    // iPhone: que el sonido funcione aunque el interruptor de silencio esté activado
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    if(!this.ctx){try{this.ctx=new(window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.master.gain.value=save.mute?0:.9;this.master.connect(this.ctx.destination);this.startMusic()}catch(e){this.ctx=null;return}}
+    if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{});
+    if(!this.unlocked){try{const b=this.ctx.createBuffer(1,1,22050),s=this.ctx.createBufferSource();s.buffer=b;s.connect(this.ctx.destination);s.start(0);this.unlocked=true}catch(e){}}
+    if(!this.tag){try{this.tag=new Audio(silentWav());this.tag.loop=true;this.tag.setAttribute('playsinline','');this.tag.volume=.01;const pr=this.tag.play();if(pr)pr.catch(()=>{this.tag=null})}catch(e){this.tag=null}}
+  },
+  setMute(m){if(this.master)this.master.gain.value=m?0:.9},
+  tone(f,d,type,v,slide,at){if(!this.ctx)return;const t=at||this.ctx.currentTime,o=this.ctx.createOscillator(),gn=this.ctx.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn);gn.connect(this.master);o.start(t);o.stop(t+d+.02)},
+  noise(d,v,freq){if(!this.ctx)return;const t=this.ctx.currentTime,b=this.ctx.createBuffer(1,Math.floor(this.ctx.sampleRate*d),this.ctx.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;const s=this.ctx.createBufferSource();s.buffer=b;const f=this.ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=freq||1200;const gn=this.ctx.createGain();gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(gn);gn.connect(this.master);s.start(t)},
+  sfx(n){if(!this.ctx)return;const c=this.ctx.currentTime;
+    switch(n){
+    case'step':this.tone(110,.04,'triangle',.05);break;
+    case'ident':this.tone(1318,.12,'square',.05,0,c);this.tone(1568,.18,'square',.05,0,c+.09);break;
+    case'note':this.noise(.12,.12,3000);this.tone(988,.1,'square',.04,0,c+.08);break;
+    case'place':this.tone(1760,.35,'sine',.12,0,c);this.tone(2637,.3,'sine',.06,0,c+.05);break;
+    case'pick':this.tone(880,.12,'square',.05,440);break;
+    case'bark':this.tone(260,.09,'square',.12,140,c);this.tone(240,.1,'square',.12,130,c+.14);break;
+    case'meow':this.tone(700,.25,'square',.06,500,c);break;
+    case'creak':this.tone(95,.3,'sawtooth',.08,70);break;
+    case'no':this.tone(150,.12,'square',.05);break;
+    case'fail':[523,415,330].forEach((f,i)=>this.tone(f,.18,'square',.07,0,c+i*.14));break;
+    case'win':[523,659,784,1047,1319].forEach((f,i)=>this.tone(f,.2,'square',.07,0,c+i*.1));break;
+    case'friend':[784,988,1319].forEach((f,i)=>this.tone(f,.14,'square',.05,0,c+i*.08));break;
+    case'lose':[392,330,262,196].forEach((f,i)=>this.tone(f,.25,'triangle',.12,0,c+i*.18));break;}},
+  startMusic(){
+    // Villancicos de dominio público en versión de 8 bits. Notas MIDI y duraciones en pulsos.
+    const J1=[64,1,64,1,64,2],J3=[64,1,67,1,60,1.5,62,.5],J4=[64,4],J5=[65,1,65,1,65,1.5,65,.5],J6=[65,1,64,1,64,1,64,.5,64,.5],J7=[64,1,62,1,62,1,64,1],J8=[62,2,67,2],J15=[67,1,67,1,65,1,62,1],J16=[60,4];
+    const SA=[67,3,69,1,67,2],SB=[64,6],SC=[69,4,69,2],SD=[72,3,71,1,69,2];
+    const D1=[67,1.5,65,.5,64,1,62,1],D2=[60,1,62,1,64,1,60,1],D3=[62,.5,64,.5,65,.5,62,.5,64,1.5,62,.5],D4=[60,1,59,1,60,2],D5=[62,1.5,64,.5,65,1,62,1],D6=[64,1.5,65,.5,67,1,62,1],D7=[64,.5,66,.5,67,1,69,.5,71,.5,72,1],D8=[71,1,69,1,67,2],D11=[69,.5,69,.5,69,.5,69,.5,67,1.5,65,.5],D12=[64,1,62,1,60,2];
+    this.songs=[
+      {name:'Jingle Bells',beat:.24,bl:.8,pat:[[0,0],[1,7],[2,0],[3,7]],
+       bars:[J1,J1,J3,J4,J5,J6,J7,J8,J1,J1,J3,J4,J5,J6,J15,J16,[0,4]],roots:[48,48,48,48,53,48,50,55,48,48,48,48,53,48,55,48,0]},
+      {name:'Noche de paz',beat:.2,bl:2.6,pat:[[0,0],[3,7]],
+       bars:[SA,SB,SA,SB,[74,4,74,2],[71,6],[72,4,72,2],[67,6],SC,SD,SA,SB,SC,SD,SA,SB,[74,4,74,2],[77,3,74,1,71,2],[72,6],[76,6],[72,3,67,1,64,2],[67,3,65,1,62,2],[60,6],[0,6]],
+       roots:[48,48,48,48,55,55,48,48,53,53,48,48,53,53,48,48,55,55,48,48,48,55,48,0]},
+      {name:'Deck the Halls',beat:.24,bl:.8,pat:[[0,0],[1,7],[2,0],[3,7]],
+       bars:[D1,D2,D3,D4,D1,D2,D3,D4,D5,D6,D7,D8,D1,D2,D11,D12,[0,4]],roots:[48,48,55,48,48,48,55,48,55,48,50,55,48,48,53,48,0]},
+      {name:'Joy to the World',beat:.26,bl:.8,pat:[[0,0],[1,7],[2,0],[3,7]],
+       bars:[[72,1,71,.75,69,.25,67,1.5,65,.5],[64,1,62,1,60,2],[67,.5,69,1.5,69,.5,71,1.5],[71,.5,72,3.5],[72,.5,72,.5,71,.5,69,.5,67,.5,67,.75,65,.25,64,.5],[72,.5,72,.5,71,.5,69,.5,67,.5,67,.75,65,.25,64,.5],[64,.5,64,.5,64,.5,64,.25,65,.25,67,1.5,65,.25,64,.25],[62,.5,62,.5,62,.25,64,.25,65,1.5,64,.25,62,.25,60,.5],[72,.5,69,1,67,.75,65,.25,64,.5,65,.5,64,.5],[62,1,60,3],[0,4]],
+       roots:[48,55,55,48,48,48,48,55,53,48,0]},
+      {name:'Hark! The Herald Angels Sing',beat:.25,bl:.8,pat:[[0,0],[1,7],[2,0],[3,7]],
+       bars:[[60,1,65,1,65,1.5,64,.5],[65,1,69,1,69,1,67,1],[72,1,72,1,72,1.5,70,.5],[69,1,67,1,69,2],[60,1,65,1,65,1.5,64,.5],[65,1,69,1,69,1,67,1],[72,1,67,1,67,1.5,64,.5],[64,1,62,1,60,2],[0,4]],
+       roots:[53,53,53,48,53,53,48,48,0]},
+      {name:'O Tannenbaum',beat:.27,bl:.8,pat:[[0,0],[1,7],[2,7]],
+       bars:[[60,1],[65,.75,65,.25,65,1.5,67,.5],[69,.75,69,.25,69,1.5,69,.5],[67,.5,69,.5,70,1,64,1],[67,1,65,1,0,1],[72,.5,72,.5,69,.5,74,1.5],[72,.5,72,.5,70,.5,70,1.5],[70,.5,70,.5,67,.5,72,1.5],[70,.5,70,.5,69,.5,69,1.5],[65,.75,65,.25,65,1.5,67,.5],[69,.75,69,.25,69,1.5,69,.5],[67,.5,69,.5,70,1,64,1],[67,1,65,2],[0,3]],
+       roots:[0,53,53,48,53,53,48,46,53,53,53,48,53,0]},
+      {name:'Good King Wenceslas',beat:.24,bl:.8,pat:[[0,0],[1,7],[2,0],[3,7]],
+       bars:[[67,1,67,1,67,1,69,1],[67,1,67,1,62,2],[64,1,62,1,64,1,66,1],[67,2,67,2],[67,1,67,1,67,1,69,1],[67,1,67,1,62,2],[64,1,62,1,64,1,66,1],[67,2,67,2],[74,1,72,1,71,1,69,1],[71,1,69,1,67,2],[64,1,62,1,64,1,66,1],[67,2,67,2],[62,1,62,1,64,1,66,1],[67,1,67,1,69,2],[74,1,72,1,71,1,69,1],[67,4],[0,4]],
+       roots:[55,55,48,55,55,55,48,55,55,50,48,55,50,55,48,55,0]},
+      {name:'God Rest Ye Merry, Gentlemen',beat:.25,bl:.8,pat:[[0,0],[1,7],[2,0],[3,7]],
+       bars:[[64,1,64,1,71,1,71,1],[69,1,67,1,66,1,64,1],[62,1,64,1,66,1,67,1],[69,1,71,3],[64,1,64,1,71,1,71,1],[69,1,67,1,66,1,64,1],[62,1,64,1,66,1,67,1],[69,1,71,3],[71,1,72,1,71,1,69,1],[67,1,66,1,64,1,62,1],[67,1,69,1,71,2],[71,1,72,1,71,1,69,1],[67,1,66,1,64,2],[64,4],[0,4]],
+       roots:[52,45,50,47,52,45,50,47,55,52,48,55,52,52,0]},
+      {name:'We Wish You a Merry Christmas',beat:.26,bl:.8,pat:[[0,0],[1,7],[2,7]],
+       bars:[[55,1],[60,1,60,.5,62,.5,60,.5,59,.5],[57,1,57,1,57,1],[62,1,62,.5,64,.5,62,.5,60,.5],[59,1,55,1,55,1],[64,1,64,.5,65,.5,64,.5,62,.5],[60,1,57,1,55,.5,55,.5],[57,1,62,1,59,1],[60,3],[0,3]],
+       roots:[0,48,53,50,55,52,53,55,48,0]}
+    ];
+    // cada villancico suena una sola vez y se pasa al siguiente, en orden aleatorio y sin repetir el último
+    this.queue=[];this.nextSong=()=>{if(!this.queue.length){this.queue=[...this.songs.keys()].sort(()=>Math.random()-.5);if(this.queue[0]===this.song)this.queue.push(this.queue.shift())}return this.queue.shift()};
+    this.song=this.nextSong();this.loadSong();this.next=this.ctx.currentTime+.3;
+    const mf=m=>440*Math.pow(2,(m-69)/12);
+    this.timer=setInterval(()=>{if(!this.ctx)return;while(this.next<this.ctx.currentTime+.4){
+      const S0=this.songs[this.song],[m,d,root,first,barLen]=this.music[this.idx],beat=S0.beat;
+      if(m)this.tone(mf(m+12),d*beat*.9,'square',.028,0,this.next);
+      if(root&&first)for(const[off,iv]of S0.pat)if(off<barLen)this.tone(mf(root+iv),beat*S0.bl,'triangle',.06,0,this.next+off*beat);
+      this.next+=d*beat;this.idx++;
+      if(this.idx>=this.music.length){this.song=this.nextSong();this.loadSong()}}},120);
+  },
+  loadSong(){const S0=this.songs[this.song];const seq=[];
+    S0.bars.forEach((b,bi)=>{let len=0;for(let i=1;i<b.length;i+=2)len+=b[i];for(let i=0;i<b.length;i+=2)seq.push([b[i],b[i+1],S0.roots[bi],i===0,len])});
+    this.music=seq;this.idx=0;this.plays=0}
+};
+
+function silentWav(){const n=8000,b=new ArrayBuffer(44+n),v=new DataView(b);const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const unlock=()=>AU.init();['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlock,true));
+document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend().catch(()=>{});else AU.ctx.resume().catch(()=>{})});
+/* ---------- 11. Arranque ---------- */
+function snap(){try{window.claude?.hot?.snapshot?.(()=>({screen,lv:lvIndex}))}catch(e){}}
+/* --- versión instalada: aviso tras una actualización y modo sin conexión --- */
+function versionCheck(){try{const k='queridoPapaNoel.version',prev=localStorage.getItem(k);localStorage.setItem(k,GAME_VERSION);
+  if(prev&&prev!==GAME_VERSION)setTimeout(()=>modal(`<h3>JUEGO ACTUALIZADO</h3><p>Ya tienes la versión ${esc(GAME_VERSION)} de Querido Papá Noel. Tu progreso se mantiene.</p><div class="mb"><button class="btn" data-a="close">VALE</button></div>`),400)}catch(e){}}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.top===window.self){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+function boot(d){soundLabel();$('verLbl').textContent='Versión '+GAME_VERSION;versionCheck();if(d&&d.screen==='game'&&d.lv!=null){startLevel(d.lv);$('modal').classList.add('hidden')}else if(d&&d.screen==='levels')show('levels');else show('title');requestAnimationFrame(frame)}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+window.PN={explain:()=>explainSolution(),findPath:(...a)=>findPath(...a),unsafe:(x,y)=>unsafe(x,y),catView:p=>catView(p),accessCells,rateClues,TIERS,AU,get L(){return L},get S(){return S},startLevel,LEVELS,generateLevel,randomConfig,countM,applyClue,bfs,accessCells,SEEDS};
+}
+</script>
+</body>
+</html>
