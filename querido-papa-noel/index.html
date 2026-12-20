@@ -1024,7 +1024,7 @@ function bubble(g,x,y,ch,col){g.fillStyle='#1a1c2c';g.fillRect(x-1,y-1,9,10);g.f
 function drawZ(g,x,y,a){g.globalAlpha=a;g.fillStyle='#f4f4f4';g.fillRect(x,y,3,1);g.fillRect(x+1,y+1,1,1);g.fillRect(x,y+2,3,1);g.globalAlpha=1}
 
 /* ---------- 7. Estado y lógica ---------- */
-const GAME_VERSION='0.6'; // cambia este número en cada versión publicada
+const GAME_VERSION='0.7'; // cambia este número en cada versión publicada
 let save={max:1,stars:{},mute:false};
 const SAVE_KEY='queridoPapaNoel.v1';
 try{localStorage.removeItem('pistasNochebuena.v1')}catch(e){}
@@ -1035,8 +1035,20 @@ let L=null,S=null,staticCv=null,lvIndex=0,screen='title';
 const cv=$('cv'),cx=cv.getContext('2d');
 const dark=document.createElement('canvas'),dx=dark.getContext('2d');
 
+/* --- estadísticas anónimas (GoatCounter, sin cookies) --- */
+const STATS={q:[],t0:0,name:'',live:false};
+function track(path){try{const g=window.goatcounter;
+  if(g&&typeof g.count==='function'){while(STATS.q.length)g.count({path:STATS.q.shift(),event:true});g.count({path,event:true})}
+  else if(STATS.q.length<50)STATS.q.push(path)}catch(e){}}
+window.addEventListener('load',()=>setTimeout(()=>{if(STATS.q.length)track(STATS.q.pop())},1500));
+function statLeave(how){if(!STATS.live)return;STATS.live=false;track(STATS.name+'/'+how)}
+function statTime(){const m=(Date.now()-STATS.t0)/60000;
+  return m<1?'menos-de-1-min':m<2?'1-2-min':m<3?'2-3-min':m<5?'3-5-min':m<10?'5-10-min':'mas-de-10-min'}
+window.addEventListener('pagehide',()=>statLeave('abandona-cierra'));
 function startLevel(i,cfg){
+  statLeave('abandona-reinicia');
   lvIndex=i;cfg=cfg||LEVELS[i];
+  STATS.name=cfg.random?'casa-aleatoria':'casa-'+String(i+1).padStart(2,'0');STATS.t0=Date.now();STATS.live=true;track(STATS.name+'/empieza');
   L=generateLevel(cfg,cfg.random?(Math.random()*1e9|0):SEEDS[i]);
   staticCv=drawStatic(L);
   cv.width=L.W;cv.height=L.H;dark.width=L.W;dark.height=L.H;
@@ -1270,6 +1282,7 @@ function showResult(html){lastResult=html;modal(html)}
 function showExplain(){modal(`<h3>ASÍ SE RESOLVÍA</h3><ol class="expl">${explainSolution().map(t=>'<li>'+esc(t)+'</li>').join('')}</ol><div class="mb"><button class="btn" data-a="back">VOLVER</button></div>`)}
 function win(){
   S.over=true;AU.sfx('win');
+  if(STATS.live){STATS.live=false;track(STATS.name+'/completada');track(STATS.name+'/tiempo-'+statTime())}
   const stars=S.noise<20?3:S.noise<50?2:1;const n=lvIndex+1;
   if(!L.cfg.random){save.stars[n]=Math.max(save.stars[n]||0,stars);save.max=Math.max(save.max,Math.min(LEVELS.length,n+1));persist()}
   const st=[1,2,3].map(i=>i<=stars?'★':'<span class="off">★</span>').join('');
@@ -1281,12 +1294,13 @@ function win(){
 }
 function lose(why){
   if(S.over)return;S.over=true;AU.sfx('lose');
+  if(STATS.live){STATS.live=false;track(STATS.name+'/fallo-'+(why==='dawn'?'amanecer':'ruido'))}
   const t=why==='dawn'?['¡HA SALIDO EL SOL!','Se ha hecho de día antes de terminar el reparto.']:['¡LA FAMILIA SE HA DESPERTADO!','Demasiado ruido. Toca volver a intentarlo con más sigilo.'];
   showResult(`<h3>${t[0]}</h3><p>${t[1]}</p><div class="mb"><button class="btn" data-a="retry">REINTENTAR</button><button class="btn gold" data-a="explain">CÓMO SE RESOLVÍA</button><button class="btn dark" data-a="levels">NIVELES</button></div>`);
 }
 
 /* --- interfaz general --- */
-function show(id){screen=id;['title','levels','game'].forEach(s=>$(s).classList.toggle('hidden',s!==id));if(id==='levels')renderLevels();snap()}
+function show(id){if(id!=='game')statLeave('abandona-sale');screen=id;['title','levels','game'].forEach(s=>$(s).classList.toggle('hidden',s!==id));if(id==='levels')renderLevels();snap()}
 function modal(html){$('mCard').innerHTML=html;$('modal').classList.remove('hidden')}
 $('modal').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;AU.init();const a=b.dataset.a;$('modal').classList.add('hidden');
   if(a==='next')startLevel(lvIndex+1);else if(a==='retry')startLevel(lvIndex,L.cfg.random?L.cfg:null);else if(a==='levels')show('levels');else if(a==='title')show('title');else if(a==='how')howTo();else if(a==='reset')resetGame();else if(a==='cfg')openSettings();else if(a==='explain')showExplain();else if(a==='back')modal(lastResult)});
@@ -1574,7 +1588,7 @@ function doInstall(){if(!installEvt)return installSheet();const e=installEvt;ins
 $('bInstall').addEventListener('click',()=>{AU.init();doInstall()});
 function boot(d){importProgress();refreshInstall();soundLabel();$('verLbl').textContent='Versión '+GAME_VERSION;versionCheck();if(d&&d.screen==='game'&&d.lv!=null){startLevel(d.lv);$('modal').classList.add('hidden')}else if(d&&d.screen==='levels')show('levels');else show('title');requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-window.PN={explain:()=>explainSolution(),findPath:(...a)=>findPath(...a),unsafe:(x,y)=>unsafe(x,y),catView:p=>catView(p),accessCells,rateClues,TIERS,AU,get L(){return L},get S(){return S},startLevel,LEVELS,generateLevel,randomConfig,countM,applyClue,bfs,accessCells,SEEDS};
+window.PN={win:()=>win(),lose:w=>lose(w),explain:()=>explainSolution(),findPath:(...a)=>findPath(...a),unsafe:(x,y)=>unsafe(x,y),catView:p=>catView(p),accessCells,rateClues,TIERS,AU,get L(){return L},get S(){return S},startLevel,LEVELS,generateLevel,randomConfig,countM,applyClue,bfs,accessCells,SEEDS};
 }
 </script>
 </body>
